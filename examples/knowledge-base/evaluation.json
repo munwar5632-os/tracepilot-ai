@@ -1,0 +1,45 @@
+﻿[
+  {
+    "query": "PostgreSQL database connection acquisition timeout pool exhaustion HTTP 503",
+    "expected": ["postgresql-pool-exhaustion", "postgresql-connection-timeouts"]
+  },
+  {
+    "query": "remaining connection slots are reserved",
+    "expected": ["postgresql-pool-exhaustion"]
+  },
+  {
+    "query": "clients waiting for a free database session",
+    "expected": ["postgresql-pool-exhaustion"]
+  },
+  { "query": "PostgreSQL connect ETIMEDOUT", "expected": ["postgresql-connection-timeouts"] },
+  {
+    "query": "database TCP port connection refused",
+    "expected": ["postgresql-connection-timeouts"]
+  },
+  { "query": "statement timeout lock wait query plan", "expected": ["slow-database-queries"] },
+  { "query": "SQL joins take a long time", "expected": ["slow-database-queries", "high-latency"] },
+  { "query": "Redis ECONNREFUSED", "expected": ["redis-connectivity"] },
+  { "query": "Redis OOM command not allowed maxmemory", "expected": ["redis-memory-pressure"] },
+  { "query": "cache evicted_keys rising", "expected": ["redis-memory-pressure"] },
+  { "query": "HTTP 502 Bad Gateway", "expected": ["gateway-502-504"] },
+  { "query": "504 Gateway Timeout", "expected": ["gateway-502-504", "dependency-timeout"] },
+  { "query": "HTTP 500 unhandled exception", "expected": ["http-5xx"] },
+  { "query": "increasing server errors after deploy", "expected": ["http-5xx"] },
+  { "query": "p95 p99 latency rises under traffic", "expected": ["high-latency"] },
+  { "query": "OutOfMemoryError JavaScript heap", "expected": ["node-memory-leak"] },
+  { "query": "retained references after garbage collection", "expected": ["node-memory-leak"] },
+  { "query": "event loop lag CPU saturation", "expected": ["high-cpu", "high-latency"] },
+  { "query": "BullMQ waiting jobs stalled job", "expected": ["bullmq-backlog"] },
+  { "query": "oldest queued job age increasing", "expected": ["bullmq-backlog"] },
+  { "query": "upstream dependency retry amplification", "expected": ["dependency-timeout"] },
+  {
+    "query": "database errors and latency",
+    "expected": [
+      "postgresql-pool-exhaustion",
+      "postgresql-connection-timeouts",
+      "slow-database-queries"
+    ]
+  },
+  { "query": "orchid pollination gardening", "expected": [] },
+  { "query": "astronomy lunar crater mineral composition", "expected": [] }
+]

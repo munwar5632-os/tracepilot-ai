@@ -1,0 +1,155 @@
+# -----------------------------------------------------------------------------
+# Environment & Secrets
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# -----------------------------------------------------------------------------
+# Dependencies
+# -----------------------------------------------------------------------------
+node_modules/
+.pnp
+.pnp.js
+.npm/
+.pnpm-store/
+
+# Python / uv
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+.Python
+pip-wheel-metadata/
+.uv/
+uv.cache/
+
+# -----------------------------------------------------------------------------
+# Build Outputs & Caches
+# -----------------------------------------------------------------------------
+dist/
+build/
+out/
+.next/
+.vite/
+.turbo/
+.cache/
+*.tsbuildinfo
+*.js.map
+*.d.ts.map
+
+# Prisma generated client artifacts (if output to custom local dir)
+apps/api/src/generated/
+
+# Python tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# JS/TS test & coverage artifacts
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/
+
+# -----------------------------------------------------------------------------
+# Logs & Runtime Files
+# -----------------------------------------------------------------------------
+logs/
+!apps/api/src/modules/logs/
+!apps/api/tests/logs/
+!apps/web/src/features/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+pids/
+*.pid
+*.seed
+*.pid.lock
+tmp/
+temp/
+
+# -----------------------------------------------------------------------------
+# Local Databases & Docker Persistent Data
+# -----------------------------------------------------------------------------
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sql.gz
+*.dump
+data/postgres/
+data/redis/
+data/prometheus/
+data/uploads/
+pgdata/
+redis-data/
+docker-volumes/
+storage/uploads/
+
+# -----------------------------------------------------------------------------
+# Local AI & ML Model Caches
+# -----------------------------------------------------------------------------
+models/
+.ollama/
+.cache/huggingface/
+.cache/torch/
+.cache/sentence_transformers/
+huggingface/
+sentence-transformers/
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+*.onnx
+
+# -----------------------------------------------------------------------------
+# OS & Editor Files
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+.idea/
+*.swp
+*.swo
+*~
+
+# -----------------------------------------------------------------------------
+# Misc Local Artifacts
+# -----------------------------------------------------------------------------
+*.bak
+*.tmp
+*.tmp.json
+.e2e-state.tmp.json
+*.orig
+*.rej
+.eslintcache
+.stylelintcache

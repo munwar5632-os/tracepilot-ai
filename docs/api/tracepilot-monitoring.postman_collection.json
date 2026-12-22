@@ -1,0 +1,137 @@
+{
+  "info": {
+    "name": "TracePilot AI — Service Monitoring (Phase 4A)",
+    "description": "Collection for service registration, configuration updates, pause/resume/archive, manual HTTP health checks, check history, and health summary. Uses variables only — never commit real tokens or credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:4100/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "workspaceId", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "environmentId", "value": "" },
+    { "key": "serviceId", "value": "" },
+    { "key": "demoTargetUrl", "value": "http://127.0.0.1:4200/health" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Register Service",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"TracePilot Demo API\",\n  \"slug\": \"demo-api\",\n  \"description\": \"Local demo target\",\n  \"serviceType\": \"HTTP_API\",\n  \"targetUrl\": \"{{demoTargetUrl}}\",\n  \"httpMethod\": \"GET\",\n  \"expectedStatusCode\": 200,\n  \"checkIntervalSeconds\": 30,\n  \"timeoutMs\": 5000,\n  \"failureThreshold\": 2,\n  \"recoveryThreshold\": 2\n}"
+        }
+      }
+    },
+    {
+      "name": "List Services",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services?limit=20"
+      }
+    },
+    {
+      "name": "Get Service",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}"
+      }
+    },
+    {
+      "name": "Update Service",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"Updated description\",\n  \"timeoutMs\": 3000\n}"
+        }
+      }
+    },
+    {
+      "name": "Run Manual Check",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/check-now",
+        "body": { "mode": "raw", "raw": "{}" }
+      }
+    },
+    {
+      "name": "List Health Checks",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/checks?limit=20"
+      }
+    },
+    {
+      "name": "Get Health Summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/health-summary"
+      }
+    },
+    {
+      "name": "Get Scheduled Statistics (24h)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/statistics?range=24h"
+      }
+    },
+    {
+      "name": "Get Time-Series (24h / 15m)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/timeseries?range=24h&bucket=15m"
+      }
+    },
+    {
+      "name": "Get Latest Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/latest-check"
+      }
+    },
+    {
+      "name": "Pause Service",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-TracePilot-CSRF", "value": "1" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/pause"
+      }
+    },
+    {
+      "name": "Resume Service",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-TracePilot-CSRF", "value": "1" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/resume"
+      }
+    },
+    {
+      "name": "Archive Service (ADMIN)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-TracePilot-CSRF", "value": "1" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}/services/{{serviceId}}/archive"
+      }
+    }
+  ]
+}

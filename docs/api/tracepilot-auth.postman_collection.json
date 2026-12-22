@@ -1,0 +1,202 @@
+{
+  "info": {
+    "name": "TracePilot AI — Authentication, Email Verification & Sessions API (Phase 2D)",
+    "description": "Complete Phase 2D auth lifecycle using Postman cookie jar + variables. Set testPassword, newPassword, verificationToken, and resetToken locally from Mailpit (http://127.0.0.1:8025); never commit real credentials or tokens.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:4100/api/v1" },
+    { "key": "frontendOrigin", "value": "http://127.0.0.1:5174" },
+    { "key": "testEmail", "value": "sample-user@example.com" },
+    { "key": "testPassword", "value": "" },
+    { "key": "newPassword", "value": "" },
+    { "key": "verificationToken", "value": "" },
+    { "key": "resetToken", "value": "" },
+    { "key": "accessToken", "value": "" },
+    { "key": "targetSessionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Liveness",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/healthz" }
+    },
+    {
+      "name": "Health Readiness",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/readyz" }
+    },
+    {
+      "name": "1. Register User (202)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Developer\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "2. Login (200 — Sets HttpOnly Cookie)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.accessToken) { pm.collectionVariables.set('accessToken', json.data.accessToken); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Origin", "value": "{{frontendOrigin}}" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "3. Get Current User (/me)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/auth/me"
+      }
+    },
+    {
+      "name": "4. Refresh Access Token (Rotates Cookie)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.accessToken) { pm.collectionVariables.set('accessToken', json.data.accessToken); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Origin", "value": "{{frontendOrigin}}" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "url": "{{baseUrl}}/auth/refresh"
+      }
+    },
+    {
+      "name": "5. List Active Sessions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.sessions?.length) { pm.collectionVariables.set('targetSessionId', json.data.sessions[0].id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/auth/sessions"
+      }
+    },
+    {
+      "name": "6. Revoke Session by ID",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Origin", "value": "{{frontendOrigin}}" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "url": "{{baseUrl}}/auth/sessions/{{targetSessionId}}"
+      }
+    },
+    {
+      "name": "7. Logout Current Device",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Origin", "value": "{{frontendOrigin}}" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "8. Logout All Devices",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Origin", "value": "{{frontendOrigin}}" },
+          { "key": "X-TracePilot-CSRF", "value": "1" }
+        ],
+        "url": "{{baseUrl}}/auth/logout-all"
+      }
+    },
+    {
+      "name": "9. Verify Email (POST-only — 200 / 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{verificationToken}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/verify-email"
+      }
+    },
+    {
+      "name": "10. Resend Verification Email (Generic 202)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/resend-verification"
+      }
+    },
+    {
+      "name": "11. Forgot Password (Generic 202)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/forgot-password"
+      }
+    },
+    {
+      "name": "12. Reset Password (Revokes All Sessions — 200)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/reset-password"
+      }
+    }
+  ]
+}

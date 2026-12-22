@@ -1,0 +1,71 @@
+import type { WorkspaceRole } from '../generated/prisma/enums.js';
+import { ALL_PERMISSIONS, PERMISSIONS, type Permission } from './permissions.js';
+
+const ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>(ALL_PERMISSIONS);
+
+const DEVELOPER_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+  PERMISSIONS.WORKSPACE_READ,
+  PERMISSIONS.MEMBER_READ,
+  PERMISSIONS.PROJECT_READ,
+  PERMISSIONS.PROJECT_CREATE,
+  PERMISSIONS.PROJECT_UPDATE,
+  PERMISSIONS.ENVIRONMENT_READ,
+  PERMISSIONS.ENVIRONMENT_CREATE,
+  PERMISSIONS.ENVIRONMENT_UPDATE,
+  PERMISSIONS.ENVIRONMENT_DELETE,
+  PERMISSIONS.SERVICE_READ,
+  PERMISSIONS.SERVICE_CREATE,
+  PERMISSIONS.SERVICE_UPDATE,
+  PERMISSIONS.SERVICE_PAUSE,
+  PERMISSIONS.SERVICE_RESUME,
+  PERMISSIONS.SERVICE_CHECK,
+  PERMISSIONS.HEALTH_HISTORY_READ,
+  PERMISSIONS.LOG_READ,
+  PERMISSIONS.INGESTION_CREDENTIAL_READ,
+  PERMISSIONS.METRIC_READ,
+  PERMISSIONS.INCIDENT_READ,
+  PERMISSIONS.INCIDENT_MANAGE,
+  PERMISSIONS.AI_INVESTIGATION_CREATE,
+  PERMISSIONS.KNOWLEDGE_CREATE,
+  PERMISSIONS.KNOWLEDGE_UPDATE,
+  PERMISSIONS.AI_INVESTIGATION_READ,
+  PERMISSIONS.KNOWLEDGE_READ,
+  PERMISSIONS.KNOWLEDGE_SEARCH,
+]);
+
+const VIEWER_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+  PERMISSIONS.WORKSPACE_READ,
+  PERMISSIONS.MEMBER_READ,
+  PERMISSIONS.PROJECT_READ,
+  PERMISSIONS.ENVIRONMENT_READ,
+  PERMISSIONS.SERVICE_READ,
+  PERMISSIONS.HEALTH_HISTORY_READ,
+  PERMISSIONS.LOG_READ,
+  PERMISSIONS.METRIC_READ,
+  PERMISSIONS.INCIDENT_READ,
+  PERMISSIONS.AI_INVESTIGATION_READ,
+  PERMISSIONS.KNOWLEDGE_READ,
+  PERMISSIONS.KNOWLEDGE_SEARCH,
+]);
+
+export const ROLE_PERMISSIONS: Readonly<Record<WorkspaceRole, ReadonlySet<Permission>>> =
+  Object.freeze({
+    ADMIN: ADMIN_PERMISSIONS,
+    DEVELOPER: DEVELOPER_PERMISSIONS,
+    VIEWER: VIEWER_PERMISSIONS,
+  });
+
+/**
+ * Deny-by-default permission check. Unknown roles or unknown permissions always return false.
+ */
+export function hasPermission(role: string | null | undefined, permission: string): boolean {
+  if (!role || !permission) return false;
+  if (!Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS, role)) return false;
+  const granted = ROLE_PERMISSIONS[role as WorkspaceRole];
+  return granted.has(permission as Permission);
+}
+
+export function getPermissionsForRole(role: WorkspaceRole): Permission[] {
+  if (!Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS, role)) return [];
+  return Array.from(ROLE_PERMISSIONS[role]);
+}

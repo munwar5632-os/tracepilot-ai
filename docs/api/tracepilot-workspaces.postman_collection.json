@@ -1,0 +1,250 @@
+{
+  "info": {
+    "name": "TracePilot AI — Workspaces, RBAC, Projects & Environments API (Phase 2E)",
+    "description": "Complete Phase 2E workspace isolation and RBAC workflow. Obtain accessToken via the Auth collection first; never commit live credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:4100/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "workspaceId", "value": "" },
+    { "key": "memberId", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "environmentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. List My Workspaces",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces?limit=20"
+      }
+    },
+    {
+      "name": "2. Create Workspace (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.workspace?.id) { pm.collectionVariables.set('workspaceId', json.data.workspace.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Platform Engineering\"\n}" },
+        "url": "{{baseUrl}}/workspaces"
+      }
+    },
+    {
+      "name": "3. Get Workspace Details",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}"
+      }
+    },
+    {
+      "name": "4. Update Workspace Name (ADMIN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Platform Observability\"\n}" },
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}"
+      }
+    },
+    {
+      "name": "5. List Workspace Members",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/members?limit=20"
+      }
+    },
+    {
+      "name": "6. Add Member (ADMIN)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.member?.id) { pm.collectionVariables.set('memberId', json.data.member.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"developer@example.com\",\n  \"role\": \"DEVELOPER\"\n}"
+        },
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/members"
+      }
+    },
+    {
+      "name": "7. Update Member Role (ADMIN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"role\": \"VIEWER\"\n}" },
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/members/{{memberId}}"
+      }
+    },
+    {
+      "name": "8. Remove Member (ADMIN)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/members/{{memberId}}"
+      }
+    },
+    {
+      "name": "9. List Projects",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects?limit=20"
+      }
+    },
+    {
+      "name": "10. Create Project (Creates Default Development Env)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.project?.id) { pm.collectionVariables.set('projectId', json.data.project.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"AI Support Desk\",\n  \"description\": \"Customer support application\"\n}"
+        },
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects"
+      }
+    },
+    {
+      "name": "11. Update Project (ADMIN/DEVELOPER)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"Updated project description\"\n}"
+        },
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}"
+      }
+    },
+    {
+      "name": "12. List Environments",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments"
+      }
+    },
+    {
+      "name": "13. Create Staging Environment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.environment?.id) { pm.collectionVariables.set('environmentId', json.data.environment.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Staging\",\n  \"type\": \"STAGING\"\n}" },
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments"
+      }
+    },
+    {
+      "name": "14. Update Environment",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Staging EU\"\n}" },
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}"
+      }
+    },
+    {
+      "name": "15. Delete Environment",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/environments/{{environmentId}}"
+      }
+    },
+    {
+      "name": "16. Get Workspace Audit Logs (ADMIN)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/audit-logs?limit=20"
+      }
+    },
+    {
+      "name": "17. Archive Project (ADMIN)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/archive"
+      }
+    },
+    {
+      "name": "18. Archive Workspace (ADMIN)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/workspaces/{{workspaceId}}/archive"
+      }
+    }
+  ]
+}

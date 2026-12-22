@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+coverage
+package-lock.json
+apps/ai-service
+*.md
+.venv
+__pycache__

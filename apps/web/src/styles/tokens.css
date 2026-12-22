@@ -1,0 +1,56 @@
+/* TracePilot AI Design Tokens — Dark Charcoal (default) & Light Theme */
+
+:root,
+.dark {
+  color-scheme: dark;
+  --tp-canvas: #0b0d10;
+  --tp-surface: #111419;
+  --tp-elevated: #171b22;
+  --tp-hover: #1f2530;
+  --tp-border-subtle: #242a35;
+  --tp-border-strong: #353e4e;
+  --tp-text-primary: #f8fafc;
+  --tp-text-secondary: #a8b5c8;
+  --tp-text-muted: #7f8fa6;
+  --tp-brand-mint: #34d399;
+  --tp-brand-mint-fg: #052319;
+  --tp-brand-mint-soft: rgba(52, 211, 153, 0.14);
+  --tp-ai-purple: #a78bfa;
+  --tp-ai-purple-soft: rgba(167, 139, 250, 0.15);
+  --tp-status-healthy: #22c55e;
+  --tp-status-warning: #f59e0b;
+  --tp-status-critical: #ef4444;
+  --tp-status-info: #38bdf8;
+  --tp-shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.52);
+
+  /* Typography scale */
+  --tp-text-page: 1.625rem; /* 26px */
+  --tp-text-section: 1.1875rem; /* 19px */
+  --tp-text-card: 0.96875rem; /* 15.5px */
+  --tp-text-body: 0.875rem; /* 14px */
+  --tp-text-nav: 0.875rem; /* 14px */
+  --tp-text-secondary-size: 0.8125rem; /* 13px */
+}
+
+.light {
+  color-scheme: light;
+  --tp-canvas: #f8fafc;
+  --tp-surface: #ffffff;
+  --tp-elevated: #f1f5f9;
+  --tp-hover: #e2e8f0;
+  --tp-border-subtle: #e2e8f0;
+  --tp-border-strong: #cbd5e1;
+  --tp-text-primary: #0f172a;
+  --tp-text-secondary: #475569;
+  --tp-text-muted: #64748b;
+  --tp-brand-mint: #059669;
+  --tp-brand-mint-fg: #ffffff;
+  --tp-brand-mint-soft: rgba(5, 150, 105, 0.1);
+  --tp-ai-purple: #7c3aed;
+  --tp-ai-purple-soft: rgba(124, 58, 237, 0.1);
+  --tp-status-healthy: #15803d;
+  --tp-status-warning: #b45309;
+  --tp-status-critical: #dc2626;
+  --tp-status-info: #0284c7;
+  --tp-shadow-popover: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
