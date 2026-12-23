@@ -1,7 +1,7 @@
 # TracePilot AI — Project Handoff Guide
 
-> **Status as of 2026-12-23:** **Phase 12 — Conversational AI Assistant (Completed & Verified).**
-> Local Git checkpoints created on `main` through Phase 11 (`7d157c5`, no remote push). All core monitoring, logs, metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), LangGraph investigation & chat workflows (`lg-v1.1.0` / `lg-chat-v1.0.0`), official read-only MCP server/client (`mcp==1.30.0`, 7 audited tools), and the desktop conversational AI Assistant UI are implemented and verified.
+> **Status as of 2026-12-23:** **Phase 13 — Notification Center & Alert Preferences (Completed & Verified).**
+> Local Git checkpoints created on `main` through Phase 12 (`763c2bc`, no remote push). Core monitoring, logs, metrics, deterministic incidents, RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2`), LangGraph investigation & chat workflows (`lg-v1.1.0` / `lg-chat-v1.0.0`), official read-only MCP server/client (`mcp==1.30.0`), desktop AI Assistant UI, and the Notification Center + Mailpit alert outbox are all implemented and verified.
 
 ---
 
@@ -54,6 +54,7 @@ All completed phases are logged with exact verification outputs in [docs/develop
 | **Phase 10** | Initial local Git commit (`f8dca9a`), `langgraph==1.3.5` typed 8-node `StateGraph` (`app/graph/`), conditional retry & E/K citation verification, sanitized node timings, E2E runner hardening (`test:ai` 27/27, live `qwen3:4b` `40,395 ms`, `test:investigations` 4/4, `test:knowledge` 6/6, `test:web` 48/48 single-worker, **5/5** E2E specs, `npm run health` **PASS**) |
 | **Phase 11** | Official read-only MCP server (`mcp==1.30.0`, `FastMCP` + `ClientSession` + stdio `python -m app.mcp`), 7 read-only tools via Express `/api/v1/internal/mcp/tools/*` reusing existing repositories, server-bound scope headers, secret redaction, `MCP_TOOL_EXECUTED`/`MCP_TOOL_DENIED` audit trail, bounded deterministic `enrich_with_mcp` LangGraph node (`lg-v1.1.0`), `test:ai` 33/33, `test:mcp` 3/3, `test:investigations` 4/4, live `qwen3:4b` MCP-assisted investigation verified (`HTTP 200`, 3 audited MCP calls) |
 | **Phase 12** | Conversational AI Assistant (`20261223150000_add_assistant_conversations`, `10` migrations total), Express `assistant` module (CRUD, bounded history, cancel, RBAC, audit), FastAPI `/api/v1/assistant/chat` + LangGraph `lg-chat-v1.0.0`, desktop `AssistantPage` (`SafeMarkdown`, code blocks, clickable citations, MCP tool panel, dark/light themes), `test:ai` 37/37, `test:assistant` 2/2, `test:mcp` 3/3, `test:investigations` 4/4, `assistant-ui` 1/1, live 2-turn `qwen3:4b` chat verified, 3 screenshots in `docs/screenshots/phase-12/` |
+| **Phase 13** | Notification Center & Alert Preferences (`20261223164500_add_notifications_and_preferences`, `11` migrations total), persistent notifications + dedupe, per-user preferences, `ALERT_NOTIFICATION` via existing `email_deliveries` + BullMQ + Mailpit outbox, header bell dropdown + `/notifications` + preferences card, `test:notifications` 1/1, `test:incidents` 1/1, `test:investigations` 4/4, `notifications-ui` 1/1, live Mailpit delivery verified, 2 screenshots in `docs/screenshots/phase-13/` |
 
 ---
 
@@ -162,7 +163,7 @@ $env:E2E_SKIP_SCREENSHOTS='1'; npm run test:e2e   # 5 Playwright specs (isolated
 ## 7. Remaining Features & Known Limitations
 
 - **Agentic AI:** **LangGraph workflows (`lg-v1.1.0` & `lg-chat-v1.0.0`), official read-only MCP server/client (`mcp==1.30.0`, 7 tools, immutable audit trail), and desktop Conversational AI Assistant UI are all implemented and verified.** Cold CPU MiniLM `search_knowledge_base` calls through MCP can exceed Express's `15s` internal search timeout and degrade gracefully.
-- **Notifications (not started):** In-app notification center, alert emails, and per-user alert preferences are not implemented yet (Mailpit is wired only for auth emails).
+- **Notifications:** **Completed & verified in Phase 13** — persistent in-app notifications, dedupe keys, header bell dropdown, `/notifications` history page, per-user preferences, and email alert delivery via the existing Mailpit/BullMQ transactional outbox.
 - **Observability profiles (not started):** `infrastructure/prometheus/` and `infrastructure/otel-collector/` contain only `.gitkeep`.
 - **Knowledge Base limits:** Markdown and UTF-8 text only (no PDF upload yet); exact `pgvector` search (no HNSW index yet); small 24-query demo eval corpus.
 - **Test harness note:** On Windows, parallel jsdom workers in `npm run test:web` can hit timeouts while loading lazy routes; single-worker execution (`node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1`) passes **48/48**. `scripts/run-e2e.mjs` was hardened to call Playwright CLI directly without `npx.cmd`/`shell: true` and with bounded probe/cleanup timeouts.

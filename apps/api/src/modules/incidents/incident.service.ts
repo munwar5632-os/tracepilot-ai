@@ -24,13 +24,27 @@ export interface IncidentScope {
   environmentId: string;
 }
 
+export interface IncidentNotificationEvent {
+  type: 'INCIDENT_CREATED' | 'INCIDENT_SEVERITY_CHANGED' | 'INCIDENT_RESOLVED';
+  workspaceId: string;
+  projectId: string;
+  environmentId: string;
+  incidentId: string;
+  severity: IncidentSeverity;
+  title: string;
+  message: string;
+  dedupeKey: string;
+  correlationId?: string;
+}
+
 export interface IncidentServiceDeps {
   prisma: PrismaClient;
   auditService: AuditService;
+  onIncidentEvent?: (event: IncidentNotificationEvent) => void;
 }
 
 export function createIncidentService(deps: IncidentServiceDeps) {
-  const { prisma, auditService } = deps;
+  const { prisma, auditService, onIncidentEvent } = deps;
 
   async function ensureActiveEnvironment(scope: IncidentScope) {
     const env = await prisma.environment.findFirst({
@@ -298,8 +312,8 @@ export function createIncidentService(deps: IncidentServiceDeps) {
       });
       if (!svc) throw new NotFoundError('Monitored service not found');
 
-      return prisma.$transaction(async (tx) => {
-        const created = await tx.incident.create({
+      const created = await prisma.$transaction(async (tx) => {
+        const row = await tx.incident.create({
           data: {
             workspaceId: scope.workspaceId,
             projectId: scope.projectId,
@@ -316,7 +330,7 @@ export function createIncidentService(deps: IncidentServiceDeps) {
 
         await tx.incidentTimelineEvent.create({
           data: {
-            incidentId: created.id,
+            incidentId: row.id,
             workspaceId: scope.workspaceId,
             actorType: 'USER',
             actorUserId,
@@ -332,13 +346,26 @@ export function createIncidentService(deps: IncidentServiceDeps) {
           actorUserId,
           action: 'INCIDENT_CREATED',
           resourceType: 'INCIDENT',
-          resourceId: created.id,
+          resourceId: row.id,
           correlationId,
           metadata: { source: 'USER', severity: input.severity, serviceId: svc.id },
         });
 
-        return created;
+        return row;
       });
+      onIncidentEvent?.({
+        type: 'INCIDENT_CREATED',
+        workspaceId: scope.workspaceId,
+        projectId: scope.projectId,
+        environmentId: scope.environmentId,
+        incidentId: created.id,
+        severity: created.severity,
+        title: created.title,
+        message: `Incident opened for ${svc.name} (${created.severity}).`,
+        dedupeKey: `incident:${created.id}:created`,
+        correlationId,
+      });
+      return created;
     },
 
     async acknowledge(
@@ -387,7 +414,7 @@ export function createIncidentService(deps: IncidentServiceDeps) {
       comment?: string | null,
       correlationId?: string,
     ) {
-      return transitionIncident(scope, incidentId, 'RESOLVED', {
+      const resolved = await transitionIncident(scope, incidentId, 'RESOLVED', {
         actorType: 'USER',
         actorUserId,
         eventType: 'RESOLVED_MANUAL',
@@ -396,6 +423,19 @@ export function createIncidentService(deps: IncidentServiceDeps) {
         expectedVersion,
         correlationId,
       });
+      onIncidentEvent?.({
+        type: 'INCIDENT_RESOLVED',
+        workspaceId: scope.workspaceId,
+        projectId: scope.projectId,
+        environmentId: scope.environmentId,
+        incidentId: resolved.id,
+        severity: resolved.severity,
+        title: `Resolved: ${resolved.title}`,
+        message: 'The incident has been marked resolved.',
+        dedupeKey: `incident:${resolved.id}:resolved:v${resolved.version}`,
+        correlationId,
+      });
+      return resolved;
     },
 
     async reopen(
@@ -479,7 +519,7 @@ export function createIncidentService(deps: IncidentServiceDeps) {
       comment?: string | null,
       correlationId?: string,
     ) {
-      return prisma.$transaction(async (tx) => {
+      const updated = await prisma.$transaction(async (tx) => {
         const current = await tx.incident.findFirst({
           where: {
             id: incidentId,
@@ -496,7 +536,7 @@ export function createIncidentService(deps: IncidentServiceDeps) {
           );
         }
 
-        const updated = await tx.incident.update({
+        const inner = await tx.incident.update({
           where: { id: current.id },
           data: { severity, version: { increment: 1 } },
         });
@@ -521,8 +561,21 @@ export function createIncidentService(deps: IncidentServiceDeps) {
           correlationId,
           metadata: { from: current.severity, to: severity },
         });
-        return updated;
+        return { updated: inner, prevSeverity: current.severity };
       });
+      onIncidentEvent?.({
+        type: 'INCIDENT_SEVERITY_CHANGED',
+        workspaceId: scope.workspaceId,
+        projectId: scope.projectId,
+        environmentId: scope.environmentId,
+        incidentId: updated.updated.id,
+        severity: updated.updated.severity,
+        title: `Severity updated: ${updated.updated.title}`,
+        message: `Incident severity changed from ${updated.prevSeverity} to ${severity}.`,
+        dedupeKey: `incident:${updated.updated.id}:severity:v${updated.updated.version}`,
+        correlationId,
+      });
+      return updated.updated;
     },
 
     async addComment(

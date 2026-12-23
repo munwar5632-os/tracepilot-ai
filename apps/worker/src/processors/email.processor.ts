@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import { emailJobPayloadSchema, type EmailJobPayload } from '@tracepilot/validation';
 import type { EmailOutboxRepository } from '../repositories/email-outbox.repository.js';
 import type { EmailTransport } from '../services/email.service.js';
+import { buildAlertNotificationTemplate } from '../templates/alert-notification.js';
 import { buildPasswordChangedTemplate } from '../templates/password-changed.js';
 import { buildResetPasswordTemplate } from '../templates/reset-password.js';
 import { buildVerifyEmailTemplate } from '../templates/verify-email.js';
@@ -73,6 +74,18 @@ export function createEmailProcessor(deps: EmailProcessorDeps) {
         frontendUrl: deps.frontendUrl,
         rawToken: prepared.rawToken,
         ttlMinutes: prepared.ttlMinutes,
+      });
+    } else if (prepared.type === 'ALERT_NOTIFICATION') {
+      if (!prepared.alert) {
+        throw new Error('Missing alert metadata during preparation');
+      }
+      rendered = buildAlertNotificationTemplate({
+        fullName: prepared.fullName,
+        severity: prepared.alert.severity,
+        title: prepared.alert.title,
+        message: prepared.alert.message,
+        frontendUrl: deps.frontendUrl,
+        linkUrl: prepared.alert.linkUrl,
       });
     } else {
       rendered = buildPasswordChangedTemplate({

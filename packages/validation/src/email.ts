@@ -4,6 +4,7 @@ export const emailDeliveryTypeSchema = z.enum([
   'VERIFY_EMAIL',
   'RESET_PASSWORD',
   'PASSWORD_CHANGED',
+  'ALERT_NOTIFICATION',
 ]);
 
 export type EmailDeliveryType = z.infer<typeof emailDeliveryTypeSchema>;

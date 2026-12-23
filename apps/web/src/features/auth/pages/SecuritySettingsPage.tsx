@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { SessionList } from '@/features/auth/components/SessionList';
+import { NotificationPreferencesCard } from '@/features/notifications/components/NotificationPreferencesCard';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useRevokeSession, useSessions } from '@/features/auth/hooks/useSessions';
 import type { SessionInfo } from '@/features/auth/types/auth.types';
@@ -163,6 +164,8 @@ export default function SecuritySettingsPage() {
           />
         )}
       </section>
+
+      <NotificationPreferencesCard />
 
       <ConfirmDialog
         open={confirmLogoutAll}

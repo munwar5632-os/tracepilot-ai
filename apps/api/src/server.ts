@@ -35,6 +35,8 @@ import { createMemberRepository } from './modules/members/member.repository.js';
 import { createMemberService } from './modules/members/member.service.js';
 import { createEmailDeliveryRepository } from './modules/notifications/email-delivery.repository.js';
 import { createEmailQueueProducer } from './modules/notifications/email-queue.producer.js';
+import { createNotificationRouter } from './modules/notifications/notification.routes.js';
+import { createNotificationService } from './modules/notifications/notification.service.js';
 import { createPasswordResetRepository } from './modules/password-reset/password-reset.repository.js';
 import { createPasswordResetService } from './modules/password-reset/password-reset.service.js';
 import { createHealthCheckRepository } from './modules/health-checks/health-check.repository.js';
@@ -334,9 +336,52 @@ async function bootstrap(): Promise<void> {
     cleanupBatchSize: env.LOG_CLEANUP_BATCH_SIZE,
   });
 
+  const notificationService = createNotificationService({
+    prisma: db.prisma,
+    auditService,
+    emailQueueProducer,
+    onRealtimeEvent: (evt) => {
+      void redis.client
+        .publish(
+          'tracepilot:incidents:events',
+          JSON.stringify({
+            type: 'NOTIFICATION_CREATED',
+            workspaceId: evt.workspaceId,
+            userId: evt.userId,
+            notificationId: evt.notificationId,
+            notificationType: evt.type,
+          }),
+        )
+        .catch(() => logger.warn('Notification realtime publish deferred'));
+    },
+  });
+  const notificationRouter = createNotificationRouter({
+    notificationService,
+    authenticate,
+  });
+
   const incidentService = createIncidentService({
     prisma: db.prisma,
     auditService,
+    onIncidentEvent: (evt) => {
+      const linkUrl = `/workspaces/${evt.workspaceId}/projects/${evt.projectId}/environments/${evt.environmentId}/incidents`;
+      void notificationService
+        .notify({
+          workspaceId: evt.workspaceId,
+          projectId: evt.projectId,
+          environmentId: evt.environmentId,
+          type: evt.type,
+          severity: evt.severity,
+          title: evt.title,
+          message: evt.message,
+          linkUrl,
+          resourceType: 'INCIDENT',
+          resourceId: evt.incidentId,
+          dedupeKey: evt.dedupeKey,
+          correlationId: evt.correlationId,
+        })
+        .catch(() => logger.warn({ incidentId: evt.incidentId }, 'Incident notification deferred'));
+    },
   });
 
   const bullPrefix = process.env.BULLMQ_PREFIX || 'tracepilot';
@@ -421,6 +466,27 @@ async function bootstrap(): Promise<void> {
           }),
         )
         .catch(() => logger.warn('Investigation status notification deferred'));
+      if (row.status === 'COMPLETED' || row.status === 'FAILED') {
+        const isDone = row.status === 'COMPLETED';
+        void notificationService
+          .notify({
+            workspaceId: row.workspaceId,
+            projectId: row.projectId,
+            environmentId: row.environmentId,
+            type: isDone ? 'INVESTIGATION_COMPLETED' : 'INVESTIGATION_FAILED',
+            severity: isDone ? 'INFO' : 'MEDIUM',
+            title: isDone ? 'AI investigation completed' : 'AI investigation failed',
+            message: isDone
+              ? 'An evidence-grounded investigation report is ready for review.'
+              : 'An AI investigation could not complete. Core monitoring remains operational.',
+            linkUrl: `/workspaces/${row.workspaceId}/projects/${row.projectId}/environments/${row.environmentId}/incidents/${row.incidentId}/investigations/${row.id}`,
+            resourceType: 'INCIDENT_INVESTIGATION',
+            resourceId: row.id,
+            dedupeKey: `investigation:${row.id}:${row.status.toLowerCase()}`,
+            targetUserIds: row.requestedByUserId ? [row.requestedByUserId] : undefined,
+          })
+          .catch(() => logger.warn({ investigationId: row.id }, 'AI notification deferred'));
+      }
     },
     onEnqueueFailure: (id) =>
       logger.warn({ investigationId: id }, 'Investigation queue submission deferred'),
@@ -637,6 +703,7 @@ async function bootstrap(): Promise<void> {
     workspaceRouter,
     ingestRouter,
     mcpRouter,
+    notificationRouter,
     csrfHeaderName: env.CSRF_HEADER_NAME,
   });
 

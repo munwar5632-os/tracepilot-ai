@@ -59,6 +59,7 @@
     "test:investigations": "npm --workspace=@tracepilot/api run test:investigations",
     "test:mcp": "npm --workspace=@tracepilot/api run test:mcp",
     "test:assistant": "npm --workspace=@tracepilot/api run test:assistant",
+    "test:notifications": "npm --workspace=@tracepilot/api run test:notifications",
     "monitoring:status": "npm --workspace=@tracepilot/worker run monitoring:status",
     "test:web": "npm --workspace=@tracepilot/web run test",
     "test:e2e": "node scripts/run-e2e.mjs",

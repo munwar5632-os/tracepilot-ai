@@ -50,6 +50,7 @@ const AssistantPage = lazy(() => import('@/features/assistant/pages/AssistantPag
 const AssistantRedirectPage = lazy(
   () => import('@/features/assistant/pages/AssistantRedirectPage'),
 );
+const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage'));
 const InvestigationsRedirectPage = lazy(() =>
   import('@/features/investigations/InvestigationsPage').then((module) => ({
     default: module.InvestigationsRedirectPage,
@@ -176,6 +177,7 @@ export function AppRouter() {
                   />
                 }
               />
+              <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/assistant" element={<AssistantRedirectPage />} />
               <Route
                 path="/workspaces/:workspaceId/projects/:projectId/environments/:environmentId/assistant"

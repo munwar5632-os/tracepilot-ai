@@ -17,6 +17,13 @@ interface DeliveryLockRow {
   password_hash: string;
 }
 
+export interface AlertNotificationMeta {
+  severity: string;
+  title: string;
+  message: string;
+  linkUrl: string | null;
+}
+
 export type PreparedDelivery =
   | {
       status: 'ready';
@@ -29,6 +36,7 @@ export type PreparedDelivery =
       rawToken: string | null;
       tokenHash: string | null;
       ttlMinutes: number;
+      alert?: AlertNotificationMeta;
     }
   | {
       status: 'skip';
@@ -205,6 +213,46 @@ export function createEmailOutboxRepository(pool: pg.Pool) {
             rawToken,
             tokenHash,
             ttlMinutes: ttls.resetTtlMinutes,
+          };
+        }
+
+        if (row.type === 'ALERT_NOTIFICATION') {
+          const alertRes = await client.query<{
+            severity: string;
+            title: string;
+            message: string;
+            link_url: string | null;
+          }>(
+            `SELECT severity, title, message, link_url FROM notifications WHERE email_delivery_id = $1 LIMIT 1`,
+            [row.id],
+          );
+          const alertRow = alertRes.rows[0];
+          if (!alertRow) {
+            await client.query(
+              `UPDATE email_deliveries SET status = 'CANCELLED', last_error = 'Linked notification missing', updated_at = now() WHERE id = $1`,
+              [deliveryId],
+            );
+            await client.query('COMMIT');
+            return { status: 'skip', reason: 'alert_notification_missing' };
+          }
+          await client.query('COMMIT');
+          return {
+            status: 'ready',
+            deliveryId: row.id,
+            userId: row.user_id,
+            type: row.type,
+            correlationId: row.correlation_id,
+            to: row.email,
+            fullName: row.full_name,
+            rawToken: null,
+            tokenHash: null,
+            ttlMinutes: 0,
+            alert: {
+              severity: alertRow.severity,
+              title: alertRow.title,
+              message: alertRow.message,
+              linkUrl: alertRow.link_url,
+            },
           };
         }
 

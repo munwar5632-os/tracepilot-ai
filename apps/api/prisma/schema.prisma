@@ -42,6 +42,7 @@ enum EmailDeliveryType {
   VERIFY_EMAIL
   RESET_PASSWORD
   PASSWORD_CHANGED
+  ALERT_NOTIFICATION
 
   @@map("email_delivery_type")
 }
@@ -896,4 +897,64 @@ model AssistantMessage {
 
   @@index([conversationId, createdAt], map: "assistant_msg_conv_created_idx")
   @@map("assistant_messages")
+}
+
+enum NotificationType {
+  INCIDENT_CREATED
+  INCIDENT_SEVERITY_CHANGED
+  INCIDENT_RESOLVED
+  INVESTIGATION_COMPLETED
+  INVESTIGATION_FAILED
+
+  @@map("notification_type")
+}
+
+enum NotificationSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+
+  @@map("notification_severity")
+}
+
+model Notification {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String               @map("user_id") @db.Uuid
+  workspaceId     String               @map("workspace_id") @db.Uuid
+  projectId       String?              @map("project_id") @db.Uuid
+  environmentId   String?              @map("environment_id") @db.Uuid
+  type            NotificationType
+  severity        NotificationSeverity @default(INFO)
+  title           String               @db.VarChar(180)
+  message         String               @db.VarChar(500)
+  linkUrl         String?              @map("link_url") @db.VarChar(512)
+  resourceType    String               @map("resource_type") @db.VarChar(64)
+  resourceId      String?              @map("resource_id") @db.VarChar(128)
+  dedupeKey       String               @map("dedupe_key") @db.VarChar(180)
+  readAt          DateTime?            @map("read_at") @db.Timestamptz(6)
+  emailDeliveryId String?              @map("email_delivery_id") @db.Uuid
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([userId, dedupeKey], map: "notifications_user_dedupe_key")
+  @@index([userId, readAt, createdAt(sort: Desc)], map: "notifications_user_read_created_idx")
+  @@index([userId, workspaceId, createdAt(sort: Desc)], map: "notifications_user_ws_created_idx")
+  @@map("notifications")
+}
+
+model UserNotificationPreference {
+  id                           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                       String               @unique(map: "user_notif_prefs_user_id_key") @map("user_id") @db.Uuid
+  inAppEnabled                 Boolean              @default(true) @map("in_app_enabled")
+  emailEnabled                 Boolean              @default(true) @map("email_enabled")
+  minSeverity                  NotificationSeverity @default(MEDIUM) @map("min_severity")
+  notifyIncidentCreated        Boolean              @default(true) @map("notify_incident_created")
+  notifyIncidentSeverityChange Boolean              @default(true) @map("notify_incident_severity_change")
+  notifyIncidentResolved       Boolean              @default(true) @map("notify_incident_resolved")
+  notifyInvestigationCompleted Boolean              @default(true) @map("notify_investigation_completed")
+  notifyInvestigationFailed    Boolean              @default(true) @map("notify_investigation_failed")
+  updatedAt                    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("user_notification_preferences")
 }
