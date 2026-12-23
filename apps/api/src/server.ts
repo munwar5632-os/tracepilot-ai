@@ -16,6 +16,10 @@ import {
   createIpRateLimiter,
   createRedisCounterStore,
 } from './middleware/rate-limit.js';
+import {
+  createAssistantService,
+  createDefaultAssistantClient,
+} from './modules/assistant/assistant.service.js';
 import { createAuditController } from './modules/audit/audit.controller.js';
 import { createAuditRepository } from './modules/audit/audit.repository.js';
 import { createAuditService } from './modules/audit/audit.service.js';
@@ -574,6 +578,16 @@ async function bootstrap(): Promise<void> {
   }, 15000);
   knowledgeTimer.unref();
 
+  const assistantService = createAssistantService({
+    prisma: db.prisma,
+    auditService,
+    chatClient: createDefaultAssistantClient({
+      baseUrl: env.AI_SERVICE_URL,
+      internalApiKey: env.AI_INTERNAL_API_KEY,
+      timeoutMs: Math.ceil(env.AI_REQUEST_TIMEOUT_SECONDS * 1000 + 10_000),
+    }),
+  });
+
   const workspaceRouter = createWorkspaceRouter({
     workspaceService,
     memberService,
@@ -585,6 +599,7 @@ async function bootstrap(): Promise<void> {
     metricsService,
     incidentService,
     investigationService,
+    assistantService,
     knowledgeService,
     auditController,
     authenticate,

@@ -160,3 +160,12 @@ TracePilot AI now implements a real **Model Context Protocol (MCP)** server and 
   7. `search_knowledge_base`
 - **Audit Trail & Redaction:** Every Express MCP execution records an immutable `AuditLog` row (`MCP_TOOL_EXECUTED` or `MCP_TOOL_DENIED`) with `correlationId`, `toolName`, `status`, `durationMs`, and `resultCount`. Both Express and FastAPI apply secret redaction (`sanitizeEvidenceText`/`sanitizeMetadata` and `redact_sensitive_text`).
 - **Bounded Deterministic LangGraph Node (`enrich_with_mcp`, `lg-v1.1.0`):** Positioned between `load_knowledge_snapshot` and `prepare_context`. Deterministically selects up to `ai_mcp_max_tool_calls_per_run` (default `4`) tools with per-tool timeout (`5.0s`), escapes `<`/`>`, frames outputs inside `<<<UNTRUSTED_MCP_CONTEXT_START>>> ... <<<UNTRUSTED_MCP_CONTEXT_END>>>`, preserves `E`/`K` citation validation, and degrades gracefully if MCP or Express is unavailable.
+
+---
+
+## Phase 12 — Conversational AI Assistant (`lg-chat-v1.0.0`)
+
+- **Database (`20261223150000_add_assistant_conversations`):** Additive `assistant_conversations` and `assistant_messages` tables storing scoped conversations, optional `incident_id`, sanitized message content, validated `citations`, `tool_summaries`, `intent`, token/duration metadata, and error state.
+- **Express API (`apps/api/src/modules/assistant/`):** Mounted at `/api/v1/workspaces/:workspaceId/projects/:projectId/environments/:environmentId/assistant/conversations` with RBAC (`AI_INVESTIGATION_READ` / `AI_INVESTIGATION_CREATE`), per-conversation concurrency lock, `AbortController` cancellation, and immutable `AuditLog` events.
+- **LangGraph Workflow (`apps/ai-service/app/graph/assistant_workflow.py`):** Deterministic intent routing (`SERVICE_HEALTH`, `LOGS`, `METRICS`, `INCIDENT`, `KNOWLEDGE`, `COMPARISON`, `INVESTIGATION`, `GENERAL`) → bounded history (`8` msgs) → read-only MCP tool plan → hybrid RAG (`search_knowledge_base`) → local `qwen3:4b` generation → strict Pydantic & citation validation (1 bounded retry) → persisted response.
+- **Frontend (`apps/web/src/features/assistant/`):** Desktop workspace with history sidebar, `SafeMarkdown` (zero `dangerouslySetInnerHTML`), fenced code blocks with copy button, clickable citations linking to Services/Logs/Metrics/Incidents/Investigations/Knowledge Base, collapsible MCP tool summary panel, suggested questions, stop/cancel button, and dark/light themes.

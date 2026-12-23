@@ -1,3 +1,5 @@
+import { registerAssistantRoutes } from '../assistant/assistant.routes.js';
+import type { AssistantService } from '../assistant/assistant.service.js';
 import { registerKnowledgeRoutes } from '../knowledge/knowledge.routes.js';
 import type { KnowledgeService } from '../knowledge/knowledge.service.js';
 import { Router, type RequestHandler } from 'express';
@@ -107,6 +109,7 @@ export interface CreateWorkspaceRouterOptions {
   metricsService?: MetricsService;
   incidentService?: IncidentService;
   investigationService?: InvestigationService;
+  assistantService?: AssistantService;
   knowledgeService?: KnowledgeService;
   auditController: AuditController;
   authenticate: RequestHandler;
@@ -636,6 +639,10 @@ export function createWorkspaceRouter(options: CreateWorkspaceRouterOptions): Ro
         invController.getById,
       );
     }
+  }
+
+  if (options.assistantService) {
+    registerAssistantRoutes(router, options.assistantService, wsGuard);
   }
 
   // --- Audit Logs (read-only, ADMIN only) ---

@@ -46,6 +46,10 @@ const MetricsDashboardPage = lazy(() => import('@/features/metrics/pages/Metrics
 const MetricsRedirectPage = lazy(() => import('@/features/metrics/pages/MetricsRedirectPage'));
 const InvestigationsPage = lazy(() => import('@/features/investigations/InvestigationsPage'));
 const KnowledgePage = lazy(() => import('@/features/knowledge/KnowledgePage'));
+const AssistantPage = lazy(() => import('@/features/assistant/pages/AssistantPage'));
+const AssistantRedirectPage = lazy(
+  () => import('@/features/assistant/pages/AssistantRedirectPage'),
+);
 const InvestigationsRedirectPage = lazy(() =>
   import('@/features/investigations/InvestigationsPage').then((module) => ({
     default: module.InvestigationsRedirectPage,
@@ -172,14 +176,10 @@ export function AppRouter() {
                   />
                 }
               />
+              <Route path="/assistant" element={<AssistantRedirectPage />} />
               <Route
-                path="/assistant"
-                element={
-                  <UpcomingPage
-                    title="AI Assistant"
-                    description="Incident investigation workflows will be added in a future release."
-                  />
-                }
+                path="/workspaces/:workspaceId/projects/:projectId/environments/:environmentId/assistant"
+                element={<AssistantPage />}
               />
               <Route
                 path="/knowledge-base"

@@ -4,8 +4,8 @@
 
 TracePilot AI helps engineering teams connect authorized applications, monitor service health, ingest structured logs and metrics, automatically detect and deduplicate incidents, and investigate failures using a bounded, evidence-grounded AI agent powered by local LLMs.
 
-> **Project Status:** **Phase 11 — Read-Only MCP Server & Tool Integration (Completed & Verified).**
-> Core monitoring, structured logs, application metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), the typed **LangGraph** investigation workflow (`lg-v1.1.0`), and the official read-only **MCP** server/client (`mcp==1.30.0`, 7 audited tools) are implemented and verified. See [docs/development/progress.md](docs/development/progress.md) and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+> **Project Status:** **Phase 12 — Conversational AI Assistant (Completed & Verified).**
+> Core monitoring, structured logs, application metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), typed **LangGraph** investigation & chat workflows (`lg-v1.1.0` / `lg-chat-v1.0.0`), the official read-only **MCP** server/client (`mcp==1.30.0`, 7 audited tools), and the desktop **AI Assistant** UI are implemented and verified. See [docs/development/progress.md](docs/development/progress.md) and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
 
 ---
 

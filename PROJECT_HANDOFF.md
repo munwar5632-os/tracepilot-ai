@@ -1,7 +1,7 @@
 # TracePilot AI — Project Handoff Guide
 
-> **Status as of 2026-12-23:** **Phase 11 — Read-Only MCP Server & Tool Integration (Completed & Verified).**
-> Local Git checkpoints created on `main` through Phase 10 (`8598a43`, no remote push). All core monitoring, logs, metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), the typed LangGraph workflow (`lg-v1.1.0`), and the official read-only MCP server/client (`mcp==1.30.0`, 7 tools, immutable audit trail) are implemented and verified.
+> **Status as of 2026-12-23:** **Phase 12 — Conversational AI Assistant (Completed & Verified).**
+> Local Git checkpoints created on `main` through Phase 11 (`7d157c5`, no remote push). All core monitoring, logs, metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), LangGraph investigation & chat workflows (`lg-v1.1.0` / `lg-chat-v1.0.0`), official read-only MCP server/client (`mcp==1.30.0`, 7 audited tools), and the desktop conversational AI Assistant UI are implemented and verified.
 
 ---
 
@@ -53,6 +53,7 @@ All completed phases are logged with exact verification outputs in [docs/develop
 | **Phase 9B** | Knowledge base UI, persisted runbook snapshots (`K` refs), separated `E`/`K` citation validation, real `qwen3:4b` demo & full regression verification |
 | **Phase 10** | Initial local Git commit (`f8dca9a`), `langgraph==1.3.5` typed 8-node `StateGraph` (`app/graph/`), conditional retry & E/K citation verification, sanitized node timings, E2E runner hardening (`test:ai` 27/27, live `qwen3:4b` `40,395 ms`, `test:investigations` 4/4, `test:knowledge` 6/6, `test:web` 48/48 single-worker, **5/5** E2E specs, `npm run health` **PASS**) |
 | **Phase 11** | Official read-only MCP server (`mcp==1.30.0`, `FastMCP` + `ClientSession` + stdio `python -m app.mcp`), 7 read-only tools via Express `/api/v1/internal/mcp/tools/*` reusing existing repositories, server-bound scope headers, secret redaction, `MCP_TOOL_EXECUTED`/`MCP_TOOL_DENIED` audit trail, bounded deterministic `enrich_with_mcp` LangGraph node (`lg-v1.1.0`), `test:ai` 33/33, `test:mcp` 3/3, `test:investigations` 4/4, live `qwen3:4b` MCP-assisted investigation verified (`HTTP 200`, 3 audited MCP calls) |
+| **Phase 12** | Conversational AI Assistant (`20261223150000_add_assistant_conversations`, `10` migrations total), Express `assistant` module (CRUD, bounded history, cancel, RBAC, audit), FastAPI `/api/v1/assistant/chat` + LangGraph `lg-chat-v1.0.0`, desktop `AssistantPage` (`SafeMarkdown`, code blocks, clickable citations, MCP tool panel, dark/light themes), `test:ai` 37/37, `test:assistant` 2/2, `test:mcp` 3/3, `test:investigations` 4/4, `assistant-ui` 1/1, live 2-turn `qwen3:4b` chat verified, 3 screenshots in `docs/screenshots/phase-12/` |
 
 ---
 
@@ -160,7 +161,7 @@ $env:E2E_SKIP_SCREENSHOTS='1'; npm run test:e2e   # 5 Playwright specs (isolated
 
 ## 7. Remaining Features & Known Limitations
 
-- **Agentic AI (partial):** **LangGraph workflow (`lg-v1.1.0`) and read-only MCP server/client (`mcp==1.30.0`, 7 tools, immutable audit trail) are now implemented and verified.** Conversational follow-up / AI Assistant page is **not yet implemented**.
+- **Agentic AI:** **LangGraph workflows (`lg-v1.1.0` & `lg-chat-v1.0.0`), official read-only MCP server/client (`mcp==1.30.0`, 7 tools, immutable audit trail), and desktop Conversational AI Assistant UI are all implemented and verified.** Cold CPU MiniLM `search_knowledge_base` calls through MCP can exceed Express's `15s` internal search timeout and degrade gracefully.
 - **Notifications (not started):** In-app notification center, alert emails, and per-user alert preferences are not implemented yet (Mailpit is wired only for auth emails).
 - **Observability profiles (not started):** `infrastructure/prometheus/` and `infrastructure/otel-collector/` contain only `.gitkeep`.
 - **Knowledge Base limits:** Markdown and UTF-8 text only (no PDF upload yet); exact `pgvector` search (no HNSW index yet); small 24-query demo eval corpus.

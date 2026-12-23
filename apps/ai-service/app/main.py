@@ -7,6 +7,7 @@ import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.assistant import router as assistant_router
 from app.api.routes.health import router as health_router
 from app.api.routes.investigations import router as investigations_router
 from app.api.routes.knowledge import router as knowledge_router
@@ -76,6 +77,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(investigations_router)
     app.include_router(knowledge_router)
+    app.include_router(assistant_router)
     return app
 
 

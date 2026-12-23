@@ -842,3 +842,58 @@ model KnowledgeChunk {
   @@unique([versionId, chunkIndex])
   @@map("knowledge_chunks")
 }
+
+enum AssistantMessageRole {
+  USER
+  ASSISTANT
+
+  @@map("assistant_message_role")
+}
+
+enum AssistantMessageStatus {
+  COMPLETED
+  FAILED
+  CANCELLED
+
+  @@map("assistant_message_status")
+}
+
+model AssistantConversation {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId     String             @map("workspace_id") @db.Uuid
+  projectId       String             @map("project_id") @db.Uuid
+  environmentId   String             @map("environment_id") @db.Uuid
+  createdByUserId String             @map("created_by_user_id") @db.Uuid
+  incidentId      String?            @map("incident_id") @db.Uuid
+  title           String             @db.VarChar(120)
+  archivedAt      DateTime?          @map("archived_at") @db.Timestamptz(6)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  messages        AssistantMessage[]
+
+  @@index([workspaceId, projectId, environmentId, archivedAt, updatedAt(sort: Desc)], map: "assistant_conv_scope_idx")
+  @@index([incidentId], map: "assistant_conv_incident_idx")
+  @@map("assistant_conversations")
+}
+
+model AssistantMessage {
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String                 @map("conversation_id") @db.Uuid
+  role           AssistantMessageRole
+  status         AssistantMessageStatus @default(COMPLETED)
+  content        String                 @db.Text
+  citations      Json                   @default("[]") @db.JsonB
+  toolSummaries  Json                   @default("[]") @map("tool_summaries") @db.JsonB
+  intent         String?                @db.VarChar(48)
+  modelName      String?                @map("model_name") @db.VarChar(128)
+  promptTokens   Int?                   @map("prompt_tokens")
+  outputTokens   Int?                   @map("output_tokens")
+  durationMs     Int?                   @map("duration_ms")
+  errorCode      String?                @map("error_code") @db.VarChar(64)
+  errorMessage   String?                @map("error_message") @db.VarChar(480)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  conversation   AssistantConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt], map: "assistant_msg_conv_created_idx")
+  @@map("assistant_messages")
+}
