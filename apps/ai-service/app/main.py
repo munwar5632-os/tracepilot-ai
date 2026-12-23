@@ -34,6 +34,12 @@ def create_app() -> FastAPI:
             max_concurrent=settings.ai_max_concurrent_requests,
             client=client,
         )
+        if settings.embedding_warmup_on_startup:
+            import asyncio
+
+            from app.knowledge.embeddings import embed_texts
+
+            asyncio.create_task(asyncio.to_thread(embed_texts, ["warmup"]))
         try:
             yield
         finally:

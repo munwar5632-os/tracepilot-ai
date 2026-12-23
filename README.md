@@ -4,8 +4,8 @@
 
 TracePilot AI helps engineering teams connect authorized applications, monitor service health, ingest structured logs and metrics, automatically detect and deduplicate incidents, and investigate failures using a bounded, evidence-grounded AI agent powered by local LLMs.
 
-> **Project Status:** **Phase 13 — Notification Center & Alert Preferences (Completed & Verified).**
-> Core monitoring, structured logs, application metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), typed **LangGraph** investigation & chat workflows (`lg-v1.1.0` / `lg-chat-v1.0.0`), official read-only **MCP** server/client (`mcp==1.30.0`), desktop **AI Assistant** UI, and **Notification Center + Mailpit alert emails** are implemented and verified. See [docs/development/progress.md](docs/development/progress.md) and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+> **Project Status:** **Phase 14 — Final System Hardening, Observability & Release Readiness (Completed & Verified).**
+> Full local-first platform verified across 14 phases: core monitoring, logs, metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2`), typed **LangGraph** investigation & chat workflows, official read-only **MCP** server/client (`mcp==1.30.0`), desktop **AI Assistant**, **Notification Center + Mailpit**, built-in **Prometheus `/metrics`**, and optional **OpenTelemetry Collector** profile. See [docs/development/progress.md](docs/development/progress.md), [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md), and [docs/architecture/observability.md](docs/architecture/observability.md).
 
 ---
 

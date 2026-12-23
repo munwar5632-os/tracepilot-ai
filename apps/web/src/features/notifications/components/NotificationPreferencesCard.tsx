@@ -34,7 +34,7 @@ export function NotificationPreferencesCard() {
   });
 
   useEffect(() => {
-    const p = prefsQuery.data?.data.preferences;
+    const p = prefsQuery.data?.data?.preferences;
     if (!p) return;
     setForm({
       inAppEnabled: p.inAppEnabled,

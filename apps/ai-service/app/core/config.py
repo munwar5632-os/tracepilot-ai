@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=16, ge=1, le=32)
     embedding_chunk_tokens: int = Field(default=200, ge=180, le=220)
     embedding_overlap_tokens: int = Field(default=35, ge=30, le=40)
+    embedding_warmup_on_startup: bool = Field(default=False)
 
     cors_origins: str = Field(default="http://localhost:5174,http://127.0.0.1:5174")
 

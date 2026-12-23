@@ -152,6 +152,97 @@ function computeP95(counts: number[]): number | null {
   return DEFAULT_BOUNDS_MS[DEFAULT_BOUNDS_MS.length - 1]!;
 }
 
+export async function enqueueAutoIncidentNotifications(
+  pool: pg.Pool,
+  event: {
+    workspaceId: string;
+    projectId: string;
+    environmentId: string;
+    incidentId: string;
+    type: 'INCIDENT_CREATED' | 'INCIDENT_RESOLVED';
+    severity: string;
+    title: string;
+    message: string;
+    dedupeKey: string;
+  },
+  logger: Logger,
+): Promise<void> {
+  const rankMap: Record<string, number> = { INFO: 0, LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+  const eventRank = rankMap[event.severity] ?? 2;
+  const linkUrl = `/workspaces/${event.workspaceId}/projects/${event.projectId}/environments/${event.environmentId}/incidents`;
+  try {
+    const members = await pool.query<{
+      user_id: string;
+      in_app_enabled: boolean | null;
+      email_enabled: boolean | null;
+      min_severity: string | null;
+      notify_created: boolean | null;
+      notify_resolved: boolean | null;
+    }>(
+      `SELECT wm.user_id, p.in_app_enabled, p.email_enabled, p.min_severity,
+              p.notify_incident_created AS notify_created,
+              p.notify_incident_resolved AS notify_resolved
+       FROM workspace_members wm
+       LEFT JOIN user_notification_preferences p ON p.user_id = wm.user_id
+       WHERE wm.workspace_id = $1`,
+      [event.workspaceId],
+    );
+    for (const m of members.rows) {
+      const enabled =
+        event.type === 'INCIDENT_CREATED'
+          ? (m.notify_created ?? true)
+          : (m.notify_resolved ?? true);
+      if (!enabled) continue;
+      if (eventRank < (rankMap[m.min_severity ?? 'MEDIUM'] ?? 2)) continue;
+      const inApp = m.in_app_enabled ?? true;
+      const email = m.email_enabled ?? true;
+      if (!inApp && !email) continue;
+
+      const inserted = await pool.query<{ id: string }>(
+        `INSERT INTO notifications (
+           user_id, workspace_id, project_id, environment_id,
+           type, severity, title, message, link_url, resource_type, resource_id, dedupe_key
+         ) VALUES ($1,$2,$3,$4,$5::notification_type,$6::notification_severity,$7,$8,$9,'INCIDENT',$10,$11)
+         ON CONFLICT (user_id, dedupe_key) DO NOTHING
+         RETURNING id`,
+        [
+          m.user_id,
+          event.workspaceId,
+          event.projectId,
+          event.environmentId,
+          event.type,
+          event.severity,
+          event.title.slice(0, 180),
+          event.message.slice(0, 500),
+          linkUrl,
+          event.incidentId,
+          event.dedupeKey.slice(0, 180),
+        ],
+      );
+      const notifId = inserted.rows[0]?.id;
+      if (notifId && email) {
+        const deliv = await pool.query<{ id: string }>(
+          `INSERT INTO email_deliveries (user_id, type, status, correlation_id, expires_at, updated_at)
+           VALUES ($1, 'ALERT_NOTIFICATION', 'PENDING', $2, now() + interval '1 day', now())
+           RETURNING id`,
+          [m.user_id, `auto-${event.incidentId}`],
+        );
+        if (deliv.rows[0]?.id) {
+          await pool.query(`UPDATE notifications SET email_delivery_id = $1 WHERE id = $2`, [
+            deliv.rows[0].id,
+            notifId,
+          ]);
+        }
+      }
+    }
+  } catch (err) {
+    logger.warn(
+      { incidentId: event.incidentId, err: err instanceof Error ? err.message : String(err) },
+      'Worker auto-incident notification deferred',
+    );
+  }
+}
+
 async function publishIncidentEvent(
   redis: Redis | undefined,
   event: IncidentRealtimeEvent,
@@ -623,6 +714,21 @@ export async function runWorkerIncidentEvaluationPass(
                 ],
               );
               opened += 1;
+              await enqueueAutoIncidentNotifications(
+                pool,
+                {
+                  workspaceId: svc.workspace_id,
+                  projectId: svc.project_id,
+                  environmentId: svc.environment_id,
+                  incidentId: created.rows[0].id,
+                  type: 'INCIDENT_CREATED',
+                  severity: rule.severity,
+                  title,
+                  message: `Automatically detected by ${rule.label} rule for ${svc.name}.`,
+                  dedupeKey: `incident:${created.rows[0].id}:created`,
+                },
+                logger,
+              );
               await publishIncidentEvent(
                 redis,
                 {

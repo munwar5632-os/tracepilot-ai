@@ -11,7 +11,6 @@ import { LoadingState } from '@/components/feedback/LoadingState';
 // Route-level code splitting keeps the initial JS bundle small.
 const OverviewPage = lazy(() => import('@/pages/OverviewPage'));
 const SystemStatusPage = lazy(() => import('@/pages/SystemStatusPage'));
-const UpcomingPage = lazy(() => import('@/pages/UpcomingPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
@@ -159,39 +158,13 @@ export function AppRouter() {
                 path="/workspaces/:workspaceId/projects/:projectId/environments/:environmentId/incidents"
                 element={<IncidentsPage />}
               />
-              <Route
-                path="/logs"
-                element={
-                  <UpcomingPage
-                    title="Live Logs"
-                    description="Structured log ingestion and search will be added in a future release."
-                  />
-                }
-              />
-              <Route
-                path="/metrics"
-                element={
-                  <UpcomingPage
-                    title="Metrics"
-                    description="Application metrics and trend charts will be added in a future release."
-                  />
-                }
-              />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/assistant" element={<AssistantRedirectPage />} />
               <Route
                 path="/workspaces/:workspaceId/projects/:projectId/environments/:environmentId/assistant"
                 element={<AssistantPage />}
               />
-              <Route
-                path="/knowledge-base"
-                element={
-                  <UpcomingPage
-                    title="Knowledge Base"
-                    description="Troubleshooting documentation search will be added in a future release."
-                  />
-                }
-              />
+              <Route path="/knowledge-base" element={<WorkspacesPage />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

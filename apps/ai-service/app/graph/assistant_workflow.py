@@ -379,7 +379,7 @@ def build_assistant_graph(
         try:
             rag_client = TracePilotMcpClient(
                 gateway=mcp_client._gateway,
-                tool_timeout_seconds=max(25.0, state.get("timeout_seconds", 25.0) * 0.25),
+                tool_timeout_seconds=max(50.0, state.get("timeout_seconds", 50.0) * 0.4),
                 max_tool_calls=1,
             )
             rag_results, rag_summaries = await rag_client.execute_plan(

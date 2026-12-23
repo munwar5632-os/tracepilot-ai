@@ -4,6 +4,7 @@ import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import type { ApiEnv } from './config/env.js';
+import { prometheusMetricsMiddleware, renderPrometheusMetrics } from './core/metrics.js';
 import { createErrorHandler } from './middleware/error-handler.js';
 import { notFoundMiddleware } from './middleware/not-found.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
@@ -39,6 +40,7 @@ export function createApp(options: CreateAppOptions): Express {
 
   app.disable('x-powered-by');
   app.use(requestIdMiddleware);
+  app.use(prometheusMetricsMiddleware);
   app.use(createRequestLogger(logger));
   app.use(helmet());
   app.use(
@@ -81,6 +83,11 @@ export function createApp(options: CreateAppOptions): Express {
   // Exposed at root (Phase 1 probes) and under /api/v1 (versioned API contract)
   app.use('/', healthRouter);
   app.use('/api/v1', healthRouter);
+
+  app.get('/metrics', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+    res.status(200).send(renderPrometheusMetrics());
+  });
 
   if (authRouter) {
     app.use('/api/v1/auth', authRouter);

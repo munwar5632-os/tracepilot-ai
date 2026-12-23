@@ -44,8 +44,8 @@ export function NotificationMenu() {
     queryFn: ({ signal }) => notificationsApi.list({ limit: 6 }, signal),
   });
 
-  const unreadCount = listQuery.data?.data.unreadCount ?? 0;
-  const items = listQuery.data?.data.items ?? [];
+  const unreadCount = listQuery.data?.data?.unreadCount ?? 0;
+  const items = listQuery.data?.data?.items ?? [];
 
   const markReadMutation = useMutation({
     mutationFn: (id: string) => notificationsApi.markRead(id),

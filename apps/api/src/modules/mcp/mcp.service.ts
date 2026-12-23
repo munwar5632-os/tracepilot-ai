@@ -422,7 +422,7 @@ export function createMcpService(deps: {
             mode: input.mode,
             limit: input.limit,
           },
-          15_000,
+          45_000,
         );
         const items = result.items
           .filter(

@@ -93,6 +93,47 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: tracepilot-prometheus
+    profiles: ['observability']
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+    ports:
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - tracepilot_net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    security_opt:
+      - no-new-privileges:true
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    container_name: tracepilot-otel-collector
+    profiles: ['observability']
+    restart: unless-stopped
+    command: ['--config=/etc/otelcol-contrib/config.yaml']
+    ports:
+      - '127.0.0.1:${OTEL_GRPC_PORT:-4317}:4317'
+      - '127.0.0.1:${OTEL_HTTP_PORT:-4318}:4318'
+    volumes:
+      - ../otel-collector/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks:
+      - tracepilot_net
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   tracepilot_pgdata:
     name: tracepilot_pgdata

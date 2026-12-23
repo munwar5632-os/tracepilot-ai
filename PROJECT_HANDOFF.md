@@ -1,7 +1,7 @@
 # TracePilot AI — Project Handoff Guide
 
-> **Status as of 2026-12-23:** **Phase 13 — Notification Center & Alert Preferences (Completed & Verified).**
-> Local Git checkpoints created on `main` through Phase 12 (`763c2bc`, no remote push). Core monitoring, logs, metrics, deterministic incidents, RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2`), LangGraph investigation & chat workflows (`lg-v1.1.0` / `lg-chat-v1.0.0`), official read-only MCP server/client (`mcp==1.30.0`), desktop AI Assistant UI, and the Notification Center + Mailpit alert outbox are all implemented and verified.
+> **Status as of 2026-12-23:** **Phase 14 — Final System Hardening, Observability & Release Readiness (Completed & Verified).**
+> Local Git checkpoints created on `main` through Phase 13 (`644ce2d`, no remote push). All 14 phases are implemented and verified: monitoring, logs, metrics, incidents, RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2`), LangGraph workflows, official read-only MCP (`mcp==1.30.0`), desktop AI Assistant, Notification Center + Mailpit, Prometheus `/metrics`, and optional OpenTelemetry Collector profile.
 
 ---
 
@@ -55,6 +55,7 @@ All completed phases are logged with exact verification outputs in [docs/develop
 | **Phase 11** | Official read-only MCP server (`mcp==1.30.0`, `FastMCP` + `ClientSession` + stdio `python -m app.mcp`), 7 read-only tools via Express `/api/v1/internal/mcp/tools/*` reusing existing repositories, server-bound scope headers, secret redaction, `MCP_TOOL_EXECUTED`/`MCP_TOOL_DENIED` audit trail, bounded deterministic `enrich_with_mcp` LangGraph node (`lg-v1.1.0`), `test:ai` 33/33, `test:mcp` 3/3, `test:investigations` 4/4, live `qwen3:4b` MCP-assisted investigation verified (`HTTP 200`, 3 audited MCP calls) |
 | **Phase 12** | Conversational AI Assistant (`20261223150000_add_assistant_conversations`, `10` migrations total), Express `assistant` module (CRUD, bounded history, cancel, RBAC, audit), FastAPI `/api/v1/assistant/chat` + LangGraph `lg-chat-v1.0.0`, desktop `AssistantPage` (`SafeMarkdown`, code blocks, clickable citations, MCP tool panel, dark/light themes), `test:ai` 37/37, `test:assistant` 2/2, `test:mcp` 3/3, `test:investigations` 4/4, `assistant-ui` 1/1, live 2-turn `qwen3:4b` chat verified, 3 screenshots in `docs/screenshots/phase-12/` |
 | **Phase 13** | Notification Center & Alert Preferences (`20261223164500_add_notifications_and_preferences`, `11` migrations total), persistent notifications + dedupe, per-user preferences, `ALERT_NOTIFICATION` via existing `email_deliveries` + BullMQ + Mailpit outbox, header bell dropdown + `/notifications` + preferences card, `test:notifications` 1/1, `test:incidents` 1/1, `test:investigations` 4/4, `notifications-ui` 1/1, live Mailpit delivery verified, 2 screenshots in `docs/screenshots/phase-13/` |
+| **Phase 14** | Final hardening, duplicate route cleanup, cold-MiniLM RAG timeout fix (`45s`/`50s`, verified `OK` in `18,663ms` with `K001`), standalone worker auto-incident notifications, `NotificationMenu` crash fix, zero-dependency Prometheus `/metrics` + optional `observability` Compose profile, full regression (**13/13** backend suites, **50/50** web, **37/37** AI, `typecheck`/`lint`/`build`/`health` exit **0**) |
 
 ---
 

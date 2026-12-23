@@ -55,9 +55,9 @@ export default function NotificationsPage() {
     },
   });
 
-  const items = listQuery.data?.data.items ?? [];
-  const total = listQuery.data?.data.total ?? 0;
-  const unreadCount = listQuery.data?.data.unreadCount ?? 0;
+  const items = listQuery.data?.data?.items ?? [];
+  const total = listQuery.data?.data?.total ?? 0;
+  const unreadCount = listQuery.data?.data?.unreadCount ?? 0;
 
   return (
     <div className="space-y-5">
