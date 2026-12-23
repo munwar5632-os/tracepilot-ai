@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Literal, TypedDict
 
+from app.mcp.schemas import McpScope, McpToolExecutionSummary
 from app.schemas.investigation import (
     AnalyzeResponse,
     EvidenceItem,
@@ -37,6 +38,12 @@ class InvestigationGraphState(TypedDict, total=False):
     runbook_sources: list[RunbookSource]
     allowed_runbook_ids: list[str]
     sanitized_runbooks_json: str
+
+    # Bounded read-only MCP enrichment (Phase 11)
+    mcp_scope: McpScope | None
+    mcp_max_tool_calls: int
+    mcp_context_json: str
+    mcp_tool_summaries: list[McpToolExecutionSummary]
 
     # Prompt & LLM generation
     system_prompt: str

@@ -36,6 +36,12 @@ class Settings(BaseSettings):
 
     # Internal service-to-service authentication token (shared with Express API / worker)
     ai_internal_api_key: str = Field(default="")
+    api_base_url: str = Field(default="http://127.0.0.1:4100")
+
+    # Read-only MCP tool execution bounds (Phase 11)
+    ai_mcp_enabled: bool = Field(default=True)
+    ai_mcp_max_tool_calls_per_run: int = Field(default=4, ge=0, le=8)
+    ai_mcp_tool_timeout_seconds: float = Field(default=5.0, ge=0.5, le=30.0)
 
     embedding_batch_size: int = Field(default=16, ge=1, le=32)
     embedding_chunk_tokens: int = Field(default=200, ge=180, le=220)

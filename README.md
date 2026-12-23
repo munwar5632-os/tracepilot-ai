@@ -4,8 +4,8 @@
 
 TracePilot AI helps engineering teams connect authorized applications, monitor service health, ingest structured logs and metrics, automatically detect and deduplicate incidents, and investigate failures using a bounded, evidence-grounded AI agent powered by local LLMs.
 
-> **Project Status:** **Phase 10 — LangGraph Agentic Investigation Workflow (Implemented; API `4100` down during final health probe).**
-> Core monitoring, structured logs, application metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), and the typed 8-node **LangGraph** investigation workflow (`qwen3:4b`) are implemented and tested. See [docs/development/progress.md](docs/development/progress.md) and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+> **Project Status:** **Phase 11 — Read-Only MCP Server & Tool Integration (Completed & Verified).**
+> Core monitoring, structured logs, application metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), the typed **LangGraph** investigation workflow (`lg-v1.1.0`), and the official read-only **MCP** server/client (`mcp==1.30.0`, 7 audited tools) are implemented and verified. See [docs/development/progress.md](docs/development/progress.md) and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
 
 ---
 

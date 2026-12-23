@@ -10,6 +10,7 @@ from app.graph.nodes import (
     finalize_response_node,
     load_knowledge_snapshot_node,
     make_analyze_with_llm_node,
+    make_enrich_with_mcp_node,
     prepare_context_node,
     prepare_retry_node,
     validate_evidence_node,
@@ -17,13 +18,15 @@ from app.graph.nodes import (
     verify_citations_node,
 )
 from app.graph.state import InvestigationGraphState
+from app.mcp.client import TracePilotMcpClient
+from app.mcp.schemas import McpScope
 from app.providers.base import LLMProvider, ProviderError
 from app.schemas.investigation import AnalyzeResponse, IncidentEvidencePacket
 
 logger = logging.getLogger("tracepilot.investigations.graph")
 
-WORKFLOW_VERSION = "lg-v1.0.0"
-DEFAULT_RECURSION_LIMIT = 14
+WORKFLOW_VERSION = "lg-v1.1.0"
+DEFAULT_RECURSION_LIMIT = 16
 
 
 def _route_after_evidence(
@@ -60,12 +63,16 @@ def _route_after_verify_citations(
     return "end"
 
 
-def build_investigation_graph(provider: LLMProvider):
+def build_investigation_graph(
+    provider: LLMProvider,
+    mcp_client: TracePilotMcpClient | None = None,
+):
     """Build and compile the bounded LangGraph incident investigation workflow."""
     graph = StateGraph(InvestigationGraphState)
 
     graph.add_node("validate_evidence", validate_evidence_node)
     graph.add_node("load_knowledge_snapshot", load_knowledge_snapshot_node)
+    graph.add_node("enrich_with_mcp", make_enrich_with_mcp_node(mcp_client))
     graph.add_node("prepare_context", prepare_context_node)
     graph.add_node("analyze_with_llm", make_analyze_with_llm_node(provider))
     graph.add_node("validate_output", validate_output_node)
@@ -79,7 +86,8 @@ def build_investigation_graph(provider: LLMProvider):
         _route_after_evidence,
         {"load_knowledge_snapshot": "load_knowledge_snapshot", "end": END},
     )
-    graph.add_edge("load_knowledge_snapshot", "prepare_context")
+    graph.add_edge("load_knowledge_snapshot", "enrich_with_mcp")
+    graph.add_edge("enrich_with_mcp", "prepare_context")
     graph.add_edge("prepare_context", "analyze_with_llm")
     graph.add_conditional_edges(
         "analyze_with_llm",
@@ -116,9 +124,11 @@ async def run_investigation_graph(
     provider: LLMProvider,
     settings: Settings,
     request_id: str,
+    mcp_client: TracePilotMcpClient | None = None,
+    mcp_scope: McpScope | None = None,
 ) -> tuple[AnalyzeResponse, InvestigationGraphState]:
     """Execute the LangGraph workflow and return the API response plus final state."""
-    compiled = build_investigation_graph(provider)
+    compiled = build_investigation_graph(provider, mcp_client=mcp_client)
     initial_state: InvestigationGraphState = {
         "packet": packet,
         "request_id": request_id,
@@ -128,6 +138,10 @@ async def run_investigation_graph(
         "context_window": settings.ai_context_window,
         "max_output_tokens": settings.ai_max_output_tokens,
         "timeout_seconds": settings.ai_request_timeout_seconds,
+        "mcp_scope": mcp_scope,
+        "mcp_max_tool_calls": settings.ai_mcp_max_tool_calls_per_run,
+        "mcp_context_json": "[]",
+        "mcp_tool_summaries": [],
         "retries": 0,
         "llm_duration_ms": 0,
         "node_timings": [],

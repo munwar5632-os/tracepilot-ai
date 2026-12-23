@@ -1,7 +1,7 @@
 # TracePilot AI — Project Handoff Guide
 
-> **Status as of 2026-12-23:** **Phase 10 — LangGraph Agentic Investigation Workflow (Completed & Verified).**
-> Initial local Git checkpoint commit created on `main` (no remote push). All core monitoring, logs, metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), and the typed 8-node LangGraph workflow (`apps/ai-service/app/graph/`) are implemented and tested.
+> **Status as of 2026-12-23:** **Phase 11 — Read-Only MCP Server & Tool Integration (Completed & Verified).**
+> Local Git checkpoints created on `main` through Phase 10 (`8598a43`, no remote push). All core monitoring, logs, metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), the typed LangGraph workflow (`lg-v1.1.0`), and the official read-only MCP server/client (`mcp==1.30.0`, 7 tools, immutable audit trail) are implemented and verified.
 
 ---
 
@@ -52,6 +52,7 @@ All completed phases are logged with exact verification outputs in [docs/develop
 | **Phase 9A** | Knowledge base backend (`pgvector(384)`, CPU MiniLM, 12 runbooks / 120 chunks, hybrid RRF search, 24-query eval) |
 | **Phase 9B** | Knowledge base UI, persisted runbook snapshots (`K` refs), separated `E`/`K` citation validation, real `qwen3:4b` demo & full regression verification |
 | **Phase 10** | Initial local Git commit (`f8dca9a`), `langgraph==1.3.5` typed 8-node `StateGraph` (`app/graph/`), conditional retry & E/K citation verification, sanitized node timings, E2E runner hardening (`test:ai` 27/27, live `qwen3:4b` `40,395 ms`, `test:investigations` 4/4, `test:knowledge` 6/6, `test:web` 48/48 single-worker, **5/5** E2E specs, `npm run health` **PASS**) |
+| **Phase 11** | Official read-only MCP server (`mcp==1.30.0`, `FastMCP` + `ClientSession` + stdio `python -m app.mcp`), 7 read-only tools via Express `/api/v1/internal/mcp/tools/*` reusing existing repositories, server-bound scope headers, secret redaction, `MCP_TOOL_EXECUTED`/`MCP_TOOL_DENIED` audit trail, bounded deterministic `enrich_with_mcp` LangGraph node (`lg-v1.1.0`), `test:ai` 33/33, `test:mcp` 3/3, `test:investigations` 4/4, live `qwen3:4b` MCP-assisted investigation verified (`HTTP 200`, 3 audited MCP calls) |
 
 ---
 
@@ -159,7 +160,7 @@ $env:E2E_SKIP_SCREENSHOTS='1'; npm run test:e2e   # 5 Playwright specs (isolated
 
 ## 7. Remaining Features & Known Limitations
 
-- **Agentic AI (partial):** **LangGraph workflow is now implemented** (`apps/ai-service/app/graph/`). Read-only MCP tool server & execution audit trail, and conversational follow-up / AI Assistant page are **not yet implemented**.
+- **Agentic AI (partial):** **LangGraph workflow (`lg-v1.1.0`) and read-only MCP server/client (`mcp==1.30.0`, 7 tools, immutable audit trail) are now implemented and verified.** Conversational follow-up / AI Assistant page is **not yet implemented**.
 - **Notifications (not started):** In-app notification center, alert emails, and per-user alert preferences are not implemented yet (Mailpit is wired only for auth emails).
 - **Observability profiles (not started):** `infrastructure/prometheus/` and `infrastructure/otel-collector/` contain only `.gitkeep`.
 - **Knowledge Base limits:** Markdown and UTF-8 text only (no PDF upload yet); exact `pgvector` search (no HNSW index yet); small 24-query demo eval corpus.

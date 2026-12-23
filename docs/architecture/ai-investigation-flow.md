@@ -139,3 +139,24 @@ The FastAPI service (`POST /api/v1/investigations/analyze`) now executes investi
   6. `verify_citations` → validates zero fabricated/duplicate `E`-series and `K`-series citations (including inline `K\d{3}` references). Recoverable `INVALID_EVIDENCE_REFERENCE` routes to `prepare_retry` while `retries < max_retries`.
   7. `prepare_retry` → increments `retries`, appends strict allowed-ID feedback, loops back to `analyze_with_llm`.
   8. `finalize_response` → emits the backward-compatible `AnalyzeResponse` and logs sanitized structured `node_timings`.
+
+---
+
+## Phase 11 — Read-Only MCP Server, Client & Audit Trail
+
+TracePilot AI now implements a real **Model Context Protocol (MCP)** server and client using the official Python MCP SDK (`mcp==1.30.0`, `FastMCP` + `ClientSession`, plus standalone stdio entrypoint `uv run python -m app.mcp`).
+
+### Architecture & Isolation Boundaries
+
+- **Express Internal Gateway (`apps/api/src/modules/mcp/`):** Mounts 7 read-only endpoints under `/api/v1/internal/mcp/tools/*`, authenticated with constant-time `X-Internal-Service-Token` and scoped strictly by server-supplied `X-Workspace-Id`, `X-Project-Id`, and `X-Environment-Id` headers. Directly reuses existing repositories/services (`serviceRepository`, `healthCheckRepository`, `logRepository`, `metricsRepository`, `incidentService`, `investigationService`, `knowledgeService`) with zero duplication.
+- **No Model-Supplied Tenant Scope:** Tool schemas (`app/mcp/schemas.py`) use strict Pydantic `extra="forbid"` and never expose `workspaceId`, `projectId`, or `environmentId` arguments. `TracePilotMcpClient` also verifies submitted argument keys against each tool's discovered MCP `inputSchema` before calling `session.call_tool`.
+- **7 Read-Only Tools (all annotated `readOnlyHint=True`, `destructiveHint=False`, `idempotentHint=True`, `openWorldHint=False`):**
+  1. `list_services`
+  2. `get_service_health_history`
+  3. `search_logs`
+  4. `get_metrics`
+  5. `get_incident_details`
+  6. `list_previous_investigations` (completed-only)
+  7. `search_knowledge_base`
+- **Audit Trail & Redaction:** Every Express MCP execution records an immutable `AuditLog` row (`MCP_TOOL_EXECUTED` or `MCP_TOOL_DENIED`) with `correlationId`, `toolName`, `status`, `durationMs`, and `resultCount`. Both Express and FastAPI apply secret redaction (`sanitizeEvidenceText`/`sanitizeMetadata` and `redact_sensitive_text`).
+- **Bounded Deterministic LangGraph Node (`enrich_with_mcp`, `lg-v1.1.0`):** Positioned between `load_knowledge_snapshot` and `prepare_context`. Deterministically selects up to `ai_mcp_max_tool_calls_per_run` (default `4`) tools with per-tool timeout (`5.0s`), escapes `<`/`>`, frames outputs inside `<<<UNTRUSTED_MCP_CONTEXT_START>>> ... <<<UNTRUSTED_MCP_CONTEXT_END>>>`, preserves `E`/`K` citation validation, and degrades gracefully if MCP or Express is unavailable.

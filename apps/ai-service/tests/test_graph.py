@@ -127,6 +127,7 @@ def test_graph_success_records_full_node_timings() -> None:
     assert [t["node"] for t in state["node_timings"]] == [
         "validate_evidence",
         "load_knowledge_snapshot",
+        "enrich_with_mcp",
         "prepare_context",
         "analyze_with_llm",
         "validate_output",
@@ -154,6 +155,7 @@ def test_graph_retries_once_on_invalid_json_then_succeeds() -> None:
     assert [t["node"] for t in state["node_timings"]] == [
         "validate_evidence",
         "load_knowledge_snapshot",
+        "enrich_with_mcp",
         "prepare_context",
         "analyze_with_llm",
         "validate_output",

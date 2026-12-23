@@ -18,6 +18,7 @@ export interface CreateAppOptions {
   authRouter?: Router;
   workspaceRouter?: Router;
   ingestRouter?: Router;
+  mcpRouter?: Router;
   csrfHeaderName?: string;
 }
 
@@ -29,6 +30,7 @@ export function createApp(options: CreateAppOptions): Express {
     authRouter,
     workspaceRouter,
     ingestRouter,
+    mcpRouter,
     csrfHeaderName = 'x-tracepilot-csrf',
   } = options;
   const app = express();
@@ -84,6 +86,10 @@ export function createApp(options: CreateAppOptions): Express {
 
   if (workspaceRouter) {
     app.use('/api/v1/workspaces', workspaceRouter);
+  }
+
+  if (mcpRouter) {
+    app.use('/api/v1/internal/mcp', mcpRouter);
   }
 
   app.use(notFoundMiddleware);

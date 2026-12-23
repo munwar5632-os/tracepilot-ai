@@ -3,6 +3,8 @@ from __future__ import annotations
 from app.core.config import Settings
 from app.graph import run_investigation_graph
 from app.graph.nodes import parse_investigation_output, validate_evidence_references
+from app.mcp.client import TracePilotMcpClient
+from app.mcp.schemas import McpScope
 from app.providers.base import LLMProvider, ProviderError
 from app.schemas.investigation import AnalyzeResponse, IncidentEvidencePacket
 
@@ -21,6 +23,8 @@ async def analyze_incident(
     provider: LLMProvider,
     settings: Settings,
     request_id: str,
+    mcp_client: TracePilotMcpClient | None = None,
+    mcp_scope: McpScope | None = None,
 ) -> AnalyzeResponse:
     if not settings.ai_enabled:
         raise ProviderError(
@@ -34,6 +38,8 @@ async def analyze_incident(
         provider=provider,
         settings=settings,
         request_id=request_id,
+        mcp_client=mcp_client,
+        mcp_scope=mcp_scope,
     )
     return response
 

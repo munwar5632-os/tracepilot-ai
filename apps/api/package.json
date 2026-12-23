@@ -22,6 +22,7 @@
     "test:metrics": "vitest run --config vitest.metrics.config.ts",
     "test:incidents": "vitest run --config vitest.incidents.config.ts",
     "test:investigations": "vitest run --config vitest.investigations.config.ts",
+    "test:mcp": "vitest run --config vitest.mcp.config.ts",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate dev",

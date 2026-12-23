@@ -27,7 +27,11 @@ export interface FastApiAnalyzeResult {
   };
 }
 
-export type AnalyzeClientFn = (packet: unknown, requestId: string) => Promise<FastApiAnalyzeResult>;
+export type AnalyzeClientFn = (
+  packet: unknown,
+  requestId: string,
+  scope?: InvestigationScope,
+) => Promise<FastApiAnalyzeResult>;
 
 export function investigationError(code: string, message: string): Error {
   return Object.assign(new Error(message), { code });
@@ -40,7 +44,7 @@ export function createDefaultAnalyzeClient(options: {
   internalApiKey: string;
   timeoutMs?: number;
 }): AnalyzeClientFn {
-  return async (packet, requestId) => {
+  return async (packet, requestId, scope) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 490_000);
     try {
@@ -50,6 +54,11 @@ export function createDefaultAnalyzeClient(options: {
       };
       if (options.internalApiKey) {
         headers['X-Internal-Service-Token'] = options.internalApiKey;
+      }
+      if (scope) {
+        headers['X-Workspace-Id'] = scope.workspaceId;
+        headers['X-Project-Id'] = scope.projectId;
+        headers['X-Environment-Id'] = scope.environmentId;
       }
       const res = await fetch(
         `${options.baseUrl.replace(/\/+$/, '')}/api/v1/investigations/analyze`,
@@ -277,7 +286,11 @@ export function createInvestigationService(deps: {
           if (!saved.count)
             return prisma.incidentInvestigation.findUnique({ where: { id: investigationId } });
         }
-        res = await analyzeClient(packet, correlationId ?? row.id);
+        res = await analyzeClient(packet, correlationId ?? row.id, {
+          workspaceId: row.workspaceId,
+          projectId: row.projectId,
+          environmentId: row.environmentId,
+        });
       } catch (err) {
         const code =
           typeof (err as { code?: unknown }).code === 'string'

@@ -50,6 +50,8 @@ import { createInvestigationService } from './modules/investigations/investigati
 import { createLogRepository } from './modules/logs/log.repository.js';
 import { createIngestRouter } from './modules/logs/log.routes.js';
 import { createLogService } from './modules/logs/log.service.js';
+import { createMcpRouter } from './modules/mcp/mcp.routes.js';
+import { createMcpService } from './modules/mcp/mcp.service.js';
 import { createMetricsRepository } from './modules/metrics/metrics.repository.js';
 import {
   createMetricEventPublisher,
@@ -318,9 +320,10 @@ async function bootstrap(): Promise<void> {
   });
 
   const metricEventPublisher = createMetricEventPublisher(redis.client, logger);
+  const metricsRepository = createMetricsRepository(db.prisma);
   const metricsService = createMetricsService({
     prisma: db.prisma,
-    metricsRepository: createMetricsRepository(db.prisma),
+    metricsRepository,
     logRepository,
     eventPublisher: metricEventPublisher,
     retentionDays: env.LOG_RETENTION_DAYS,
@@ -494,6 +497,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const serviceRepository = createServiceRepository();
+  const healthCheckRepository = createHealthCheckRepository();
   const serviceService = createServiceService({
     prisma: db.prisma,
     serviceRepository,
@@ -506,7 +510,7 @@ async function bootstrap(): Promise<void> {
     prisma: db.prisma,
     redis: redis.client,
     serviceRepository,
-    healthCheckRepository: createHealthCheckRepository(),
+    healthCheckRepository,
     auditService,
     policy: monitoringPolicy,
     cooldownSec: env.MONITORING_CHECK_COOLDOWN_SEC,
@@ -589,6 +593,23 @@ async function bootstrap(): Promise<void> {
     manualCheckRateLimiter,
   });
 
+  const mcpService = createMcpService({
+    prisma: db.prisma,
+    auditService,
+    serviceRepository,
+    healthCheckRepository,
+    logRepository,
+    metricsRepository,
+    incidentService,
+    investigationService,
+    knowledgeService,
+    knowledgeMinSimilarity: env.KNOWLEDGE_MIN_SIMILARITY,
+  });
+  const mcpRouter = createMcpRouter({
+    mcpService,
+    internalApiKey: env.AI_INTERNAL_API_KEY,
+  });
+
   const app = createApp({
     env,
     logger,
@@ -600,6 +621,7 @@ async function bootstrap(): Promise<void> {
     authRouter,
     workspaceRouter,
     ingestRouter,
+    mcpRouter,
     csrfHeaderName: env.CSRF_HEADER_NAME,
   });
 
