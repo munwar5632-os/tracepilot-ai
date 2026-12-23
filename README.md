@@ -217,4 +217,4 @@ No license file is committed yet. For an open-source portfolio project, **MIT** 
 
 - **API/Web unreachable after reboot:** Start Docker Desktop, run `npm run infra:up`, `npm run mail:up`, and `npm run dev:all`, then verify with `npm run health`.
 - **Playwright parallel contention on Windows:** Run frontend tests single-worker (`node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1`) and E2E specs sequentially if CPU is busy.
-- **Documentation & Portfolio:** See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md), [docs/development/progress.md](docs/development/progress.md), and [docs/portfolio/](docs/portfolio/PROJECT_OVERVIEW.md).
+- **Documentation & Portfolio:** See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md), [docs/development/progress.md](docs/development/progress.md), [docs/portfolio/](docs/portfolio/PROJECT_OVERVIEW.md), [docs/learning/](docs/learning/00-LEARNING-ROADMAP.md), and [docs/testing/final-defect-resolution-report.md](docs/testing/final-defect-resolution-report.md).
