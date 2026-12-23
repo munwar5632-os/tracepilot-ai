@@ -497,6 +497,18 @@ def build_assistant_graph(
                 ),
             }
 
+        # Guard against small local models echoing the user's question verbatim.
+        if parsed.answer.strip().lower() == state["sanitized_question"].strip().lower():
+            return {
+                "error_code": "ECHOED_QUESTION",
+                "error_message": "Model echoed the user question instead of answering.",
+                "error_status_code": 502,
+                "recoverable": True,
+                "node_timings": _append_timing(
+                    state, "validate_output", started, "RETRY", "ECHOED_QUESTION"
+                ),
+            }
+
         allowed = set(state.get("citations_by_id", {}).keys())
         invalid = [cid for cid in parsed.citation_ids if cid not in allowed]
         if invalid:
