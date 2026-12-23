@@ -37,9 +37,18 @@ def create_app() -> FastAPI:
         if settings.embedding_warmup_on_startup:
             import asyncio
 
-            from app.knowledge.embeddings import embed_texts
+            from app.api.routes.knowledge import provider as embedding_provider
 
-            asyncio.create_task(asyncio.to_thread(embed_texts, ["warmup"]))
+            async def _warmup_embeddings() -> None:
+                try:
+                    await asyncio.to_thread(embedding_provider().encode, ["warmup"])
+                    logging.getLogger("tracepilot.knowledge").info("Embedding warmup completed")
+                except Exception as exc:
+                    logging.getLogger("tracepilot.knowledge").warning(
+                        "Embedding warmup failed: %s", type(exc).__name__
+                    )
+
+            asyncio.create_task(_warmup_embeddings())
         try:
             yield
         finally:

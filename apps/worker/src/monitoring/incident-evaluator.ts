@@ -827,6 +827,21 @@ export async function runWorkerIncidentEvaluationPass(
                 ],
               );
               resolved += 1;
+              await enqueueAutoIncidentNotifications(
+                pool,
+                {
+                  workspaceId: svc.workspace_id,
+                  projectId: svc.project_id,
+                  environmentId: svc.environment_id,
+                  incidentId: active.id,
+                  type: 'INCIDENT_RESOLVED',
+                  severity: active.severity as IncidentRealtimeEvent['severity'],
+                  title: `Resolved: ${active.title}`,
+                  message: `Automatically resolved after ${rule.consecutiveRecoveryWindows} healthy window(s) for ${svc.name}.`,
+                  dedupeKey: `incident:${active.id}:auto-resolved:${now.toISOString().slice(0, 16)}`,
+                },
+                logger,
+              );
               await publishIncidentEvent(
                 redis,
                 {

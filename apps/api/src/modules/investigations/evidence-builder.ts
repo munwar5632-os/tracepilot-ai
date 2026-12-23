@@ -117,15 +117,34 @@ export async function buildIncidentEvidencePacket(
   const unit = typeof triggerMeta?.unit === 'string' ? triggerMeta.unit : null;
 
   // 1. Triggering observation (always E001)
+  const triggerDetails = incident.description
+    ? `${incident.title}: ${incident.description}`
+    : `${incident.title} (observed ${incident.triggerValue ?? 'n/a'} vs threshold ${incident.thresholdValue ?? 'n/a'})`;
   push({
     type: 'TRIGGER',
     timestamp: incident.openedAt.toISOString(),
     source: incident.source === 'SYSTEM' ? 'incident-evaluator' : 'manual-report',
-    content: incident.description
-      ? `${incident.title}: ${incident.description}`
-      : `${incident.title} (observed ${incident.triggerValue ?? 'n/a'} vs threshold ${incident.thresholdValue ?? 'n/a'})`,
+    content: triggerDetails,
     unit,
   });
+
+  // 1b. Deterministic recorded duration calculated from timestamps (prevents count/duration confusion)
+  if (incident.resolvedAt) {
+    const durationSec = Math.max(
+      0,
+      Math.round((incident.resolvedAt.getTime() - incident.openedAt.getTime()) / 1000),
+    );
+    const durationText =
+      durationSec >= 60
+        ? `${durationSec}s (${(durationSec / 60).toFixed(1)} min)`
+        : `${durationSec}s`;
+    push({
+      type: 'TIMELINE',
+      timestamp: incident.resolvedAt.toISOString(),
+      source: 'deterministic-duration',
+      content: `Recorded incident duration: ${durationText} (opened ${incident.openedAt.toISOString()}, resolved ${incident.resolvedAt.toISOString()}). Note: underlying outage duration may differ from evaluation/recovery windows.`,
+    });
+  }
 
   const missingTelemetry: string[] = [];
 

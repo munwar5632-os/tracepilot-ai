@@ -241,3 +241,57 @@ def test_assistant_graph_degrades_gracefully_when_mcp_down() -> None:
     )
     assert resp.success is True
     assert resp.insufficientEvidence is True
+
+
+def test_follow_up_intent_skips_mcp_and_preserves_history_verbatim() -> None:
+    assert (
+        classify_intent_deterministic(
+            "Which service were we discussing, which port does it use, and what command "
+            "did you previously recommend to restore it?",
+            None,
+        )
+        == "FOLLOW_UP"
+    )
+    settings = Settings(ai_enabled=True, ai_mcp_enabled=True, ai_mcp_max_tool_calls_per_run=4)
+    gateway = FakeGateway()
+    mcp_client = TracePilotMcpClient(gateway=gateway, tool_timeout_seconds=2.0, max_tool_calls=4)
+    provider = MockProvider(
+        [
+            json.dumps(
+                {
+                    "answer": "Orders API on port 4200. Recovery command: `npm run demo:healthy`.",
+                    "citation_ids": [],
+                    "insufficient_evidence": False,
+                    "follow_up_suggestions": [],
+                }
+            )
+        ]
+    )
+    req = AssistantChatRequest(
+        conversationId="conv-followup",
+        question=(
+            "Which service were we discussing, which port does it use, and what command "
+            "did you previously recommend to restore it?"
+        ),
+        history=[
+            ChatHistoryItem(
+                role="ASSISTANT",
+                content="Service: Orders API\nPort: 4200\nRecovery command: npm run demo:healthy",
+            )
+        ],
+    )
+    resp, _state = asyncio.run(
+        run_assistant_graph(
+            request=req,
+            provider=provider,
+            settings=settings,
+            request_id="req-followup",
+            mcp_client=mcp_client,
+            mcp_scope=SCOPE,
+        )
+    )
+    assert resp.intent == "FOLLOW_UP"
+    assert gateway.calls == []
+    assert "npm run demo:healthy" in provider.prompts[0]
+    assert "4200" in provider.prompts[0]
+    assert "FOLLOW-UP / CLARIFICATION" in provider.prompts[0]

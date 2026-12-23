@@ -10,6 +10,7 @@ CitationType = Literal[
     "SERVICE", "HEALTH", "LOG", "METRIC", "INCIDENT", "INVESTIGATION", "KNOWLEDGE"
 ]
 AssistantIntent = Literal[
+    "FOLLOW_UP",
     "SERVICE_HEALTH",
     "LOGS",
     "METRICS",
@@ -25,7 +26,7 @@ class ChatHistoryItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     role: Literal["USER", "ASSISTANT"]
-    content: str = Field(min_length=1, max_length=1200)
+    content: str = Field(min_length=1, max_length=2000)
 
 
 class AssistantChatRequest(BaseModel):

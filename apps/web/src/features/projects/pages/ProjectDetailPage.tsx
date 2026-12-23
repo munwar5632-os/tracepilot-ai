@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, Pencil, Server } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { EmptyState } from '@/components/feedback/EmptyState';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -144,11 +143,56 @@ export default function ProjectDetailPage() {
 
       <EnvironmentsSection workspaceId={workspaceId} projectId={projectId} />
 
-      <EmptyState
-        icon={Server}
-        title="Service monitoring not yet connected"
-        description="Environments are ready. Service registration and health check monitoring will be added in a future release."
-      />
+      <Card className="p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-elevated text-brand-mint">
+              <Server className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-fg">
+                Service monitoring &amp; observability
+              </h2>
+              <p className="mt-0.5 text-xs text-fg-secondary">
+                Register HTTP/HTTPS endpoints, inspect health checks, stream structured logs, view
+                metrics, manage incidents, and run AI investigations.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/services"
+              className="inline-flex h-8 items-center rounded-md bg-brand-mint px-3 text-xs font-medium text-emerald-950 transition-opacity hover:opacity-90"
+            >
+              Services
+            </Link>
+            <Link
+              to="/monitoring"
+              className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-canvas px-3 text-xs font-medium text-fg transition-colors hover:bg-elevated"
+            >
+              Monitoring
+            </Link>
+            <Link
+              to="/logs"
+              className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-canvas px-3 text-xs font-medium text-fg transition-colors hover:bg-elevated"
+            >
+              Live Logs
+            </Link>
+            <Link
+              to="/metrics"
+              className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-canvas px-3 text-xs font-medium text-fg transition-colors hover:bg-elevated"
+            >
+              Metrics
+            </Link>
+            <Link
+              to="/incidents"
+              className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-canvas px-3 text-xs font-medium text-fg transition-colors hover:bg-elevated"
+            >
+              Incidents
+            </Link>
+          </div>
+        </div>
+      </Card>
 
       <EditProjectDialog
         workspaceId={workspaceId}

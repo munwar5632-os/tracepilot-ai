@@ -442,17 +442,32 @@ export function createKnowledgeService(deps: {
           ? []
           : repo.rank(workspaceId, filters, undefined, deps.candidateLimit, deps.minSimilarity),
       ]);
-      const items =
+      const rawRanked =
         input.mode === 'hybrid'
-          ? fuseRanks(semantic, keyword, input.limit, deps.rrfConstant)
+          ? fuseRanks(semantic, keyword, Math.max(input.limit * 2, input.limit), deps.rrfConstant)
           : (input.mode === 'semantic' ? semantic : keyword)
-              .slice(0, input.limit)
+              .slice(0, Math.max(input.limit * 2, input.limit))
               .map((item, index) => ({
                 ...item,
                 rank: index + 1,
                 semanticSimilarity: input.mode === 'semantic' ? item.score : null,
                 keywordScore: input.mode === 'keyword' ? item.score : null,
               }));
+      // Apply heading-level diversity so diagnostic and recovery sections aren't crowded out
+      // by duplicate chunks from the same section heading.
+      const seenHeadings = new Set<string>();
+      const diverse: typeof rawRanked = [];
+      const overflow: typeof rawRanked = [];
+      for (const item of rawRanked) {
+        const key = `${item.documentId}:${(item.heading ?? '').toLowerCase()}`;
+        if (!seenHeadings.has(key) && diverse.length < input.limit) {
+          seenHeadings.add(key);
+          diverse.push(item);
+        } else {
+          overflow.push(item);
+        }
+      }
+      const items = [...diverse, ...overflow].slice(0, input.limit);
       return {
         query,
         mode: input.mode,

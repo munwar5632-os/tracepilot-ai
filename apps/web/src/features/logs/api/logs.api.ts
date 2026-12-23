@@ -93,7 +93,7 @@ export const logsApi = {
   ) {
     return apiRequest<ApiSuccess<{ credential: IngestionCredentialDto; secret: string }>>(
       credBase(scope, serviceId),
-      { method: 'POST', auth: true, body: JSON.stringify({ name, scopes }) },
+      { method: 'POST', auth: true, body: { name, scopes } },
     );
   },
 

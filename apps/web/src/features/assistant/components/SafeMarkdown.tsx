@@ -57,7 +57,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
 
   return (
     <div className="my-2 overflow-hidden rounded-lg border border-[var(--tp-border)] bg-[var(--tp-bg-canvas)]">
-      <div className="flex items-center justify-between border-b border-[var(--tp-border)] bg-[var(--tp-bg-muted)] px-3 py-1.5 text-[11px] font-medium text-[var(--tp-text-secondary)]">
+      <div className="flex select-none items-center justify-between border-b border-[var(--tp-border)] bg-[var(--tp-bg-muted)] px-3 py-1.5 text-[11px] font-medium text-[var(--tp-text-secondary)]">
         <span className="uppercase tracking-wider">{language || 'text'}</span>
         <button
           type="button"
@@ -65,7 +65,11 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
           className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] hover:bg-[var(--tp-bg-surface)] hover:text-[var(--tp-text-primary)]"
           aria-label="Copy code block"
         >
-          {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+          {copied ? (
+            <Check className="h-3 w-3" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3 w-3" aria-hidden="true" />
+          )}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
@@ -96,6 +100,7 @@ export function SafeMarkdown({ content }: SafeMarkdownProps) {
     const lines = segment.split(/\r?\n/);
     let listItems: string[] = [];
     let listOrdered = false;
+    let listStart = 1;
     let blockKey = 0;
 
     const flushList = () => {
@@ -109,6 +114,7 @@ export function SafeMarkdown({ content }: SafeMarkdownProps) {
         listOrdered ? (
           <ol
             key={`ol-${segIdx}-${blockKey++}`}
+            start={listStart !== 1 ? listStart : undefined}
             className="my-1.5 list-decimal space-y-1 pl-5 text-sm"
           >
             {items}
@@ -123,6 +129,7 @@ export function SafeMarkdown({ content }: SafeMarkdownProps) {
         ),
       );
       listItems = [];
+      listStart = 1;
     };
 
     for (const rawLine of lines) {
@@ -166,7 +173,11 @@ export function SafeMarkdown({ content }: SafeMarkdownProps) {
         listOrdered = false;
         listItems.push(line.replace(/^[-*]\s+/, ''));
       } else if (/^\d+\.\s+/.test(line)) {
+        const numMatch = line.match(/^(\d+)\.\s+/);
         if (!listOrdered && listItems.length > 0) flushList();
+        if (listItems.length === 0 && numMatch) {
+          listStart = Number.parseInt(numMatch[1] ?? '1', 10) || 1;
+        }
         listOrdered = true;
         listItems.push(line.replace(/^\d+\.\s+/, ''));
       } else {

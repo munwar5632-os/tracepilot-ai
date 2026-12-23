@@ -263,7 +263,7 @@ export function createAssistantService(deps: {
             question: sanitizedQuestion,
             history: recentHistory.map((m) => ({
               role: m.role,
-              content: sanitizeEvidenceText(m.content, 600),
+              content: sanitizeEvidenceText(m.content, 1600),
             })),
             incidentId: conv.incidentId,
             incidentTitle,
