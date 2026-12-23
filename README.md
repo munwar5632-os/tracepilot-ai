@@ -4,8 +4,8 @@
 
 TracePilot AI helps engineering teams connect authorized applications, monitor service health, ingest structured logs and metrics, automatically detect and deduplicate incidents, and investigate failures using a bounded, evidence-grounded AI agent powered by local LLMs.
 
-> **Project Status:** **Phase 9B — Knowledge Base UI & RAG Investigations (Completed & Verified).**
-> Core monitoring, structured logs, application metrics, deterministic incidents, local LLM investigation (`qwen3:4b`), and the workspace-isolated RAG knowledge base (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search) are all implemented and verified. Next up: Phase 10 (Agentic AI with LangGraph & read-only MCP, notifications, observability profiles, and portfolio polish). See [docs/development/progress.md](docs/development/progress.md) and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+> **Project Status:** **Phase 10 — LangGraph Agentic Investigation Workflow (Implemented; API `4100` down during final health probe).**
+> Core monitoring, structured logs, application metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), and the typed 8-node **LangGraph** investigation workflow (`qwen3:4b`) are implemented and tested. See [docs/development/progress.md](docs/development/progress.md) and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
 
 ---
 
@@ -123,8 +123,9 @@ TracePilot AI unifies core observability primitives with a **local-first, safety
 - **Phase 8A & 8A.1 (Local LLM Investigation Backend, BullMQ Queue, Ollama `qwen3:4b` & Stabilization):** Completed & Verified
 - **Phase 8B (Frontend AI Investigation UI, Citations & History):** Completed & Verified
 - **Phase 9A (Knowledge Base Backend, `pgvector(384)`, CPU MiniLM Embeddings & Hybrid RRF Retrieval):** Completed & Verified
-- **Phase 9B (Knowledge Base UI & RAG-Grounded Incident Investigations):** Completed & Verified (`test:web` 48/48, `test:knowledge` 6/6, `test:investigations` 4/4, `test:ai` 21/21, 5/5 Playwright E2E specs verified, `lint:ai`/`typecheck`/`lint`/`build`/`format:check`/`health` exit `0`)
-- **Next Phase — Phase 10 (LangGraph + Read-Only MCP, Notifications, Observability Profiles & Portfolio Polish):** Pending user approval
+- **Phase 9B (Knowledge Base UI & RAG-Grounded Incident Investigations):** Completed & Verified
+- **Phase 10 (LangGraph Agentic Investigation Workflow):** Implemented (`langgraph==1.3.5`, initial local Git commit created, `test:ai` **27/27**, live `qwen3:4b` LangGraph run `40,395 ms`, `test:investigations` **4/4**, `test:knowledge` **6/6**, `test:web` **48/48** single-worker, `lint:ai`/`typecheck`/`lint`/`build`/`format:check` exit **0**; restart API `4100` & FastAPI `8101` for final live `health` check).
+- **Next Phase — Phase 11 (Read-Only MCP Tools, Notifications, Observability Profiles & Portfolio Polish):** Pending user approval
 - See [docs/development/local-setup.md](docs/development/local-setup.md) for Windows PowerShell run commands, [docs/development/progress.md](docs/development/progress.md) for verification logs, and [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the complete handoff guide.
 
 ---

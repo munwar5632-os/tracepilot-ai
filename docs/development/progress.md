@@ -33,6 +33,34 @@ This file is the live status tracker updated at the end of every phase.
 | **Phase 8B** | Frontend AI Investigation UI & Integration | **Completed & Verified** | Real qwen3:4b browser analysis in 114,447 ms; all 17 citation references valid; eight desktop screenshots; **58/58** targeted automated tests; build, typecheck, lint, format check and health passed. |
 | **Phase 9A** | Knowledge Base Backend & Hybrid Retrieval | **Completed & Verified** | Additive pgvector migration, 12 runbooks, 120 real 384-dimensional chunks, 24-query evaluation, hybrid Hit@5 100% on positive queries; 26 targeted tests passed and all final checks passed. |
 | **Phase 9B** | Knowledge Base UI & RAG Investigations | **Completed & Verified** | Workspace knowledge UI, persisted runbook snapshots, separate E/K citations, read-only prompt integration; real qwen3:4b browser demo (65,054 ms, K001–K003 + 14 E refs), 3 screenshots, 79/79 targeted unit/integration tests + 5/5 E2E specs verified in current session, lint/typecheck/build/format/health all exit 0. |
+| **Phase 10** | LangGraph Agentic Investigation Workflow | **Completed & Verified** | Safe initial local Git commit created (`f8dca9a`); `langgraph==1.3.5` integrated via typed 8-node `StateGraph` (`app/graph/`) with bounded retries, E/K citation verification, sanitized node timings, and full Express `.strict()` compatibility; `test:ai` **27/27**, `lint:ai` **0**, live `qwen3:4b` LangGraph run (`40,395 ms`, `retries: 0`), `test:investigations` **4/4**, `test:knowledge` **6/6**, `test:web` **48/48** (`--maxWorkers=1`), `typecheck`/`lint`/`build`/`format:check` exit **0**, E2E runner hardened, **5/5** Playwright E2E specs verified (`E2E_SKIP_SCREENSHOTS=1`), and `npm run health` **PASS** (API `4100`, PG, `pgvector v0.8.6`, Redis, FastAPI `8101`, Web `5174`). |
+
+---
+
+## Phase 10 Verification Log (2026-12-22)
+
+- **Safe Git Checkpoint:** Added `*.tmp.json` and `.e2e-state.tmp.json` to `.gitignore`. Audited 653 candidate files (zero secrets, logs, temp files, dependencies, `.venv`, or `dist/`). Created initial local commit `feat: checkpoint verified TracePilot AI through Phase 9B` (no remote push).
+- **LangGraph Implementation (`apps/ai-service/app/graph/`):**
+  - Added `langgraph==1.3.5` via `uv` (Python 3.12 and CPU `torch` unchanged).
+  - Created `state.py` (`InvestigationGraphState`, `NodeTiming`), `nodes.py` (`validate_evidence`, `load_knowledge_snapshot`, `prepare_context`, `analyze_with_llm`, `validate_output`, `verify_citations`, `prepare_retry`, `finalize_response`), `workflow.py` (`StateGraph`, conditional routing, `recursion_limit=14`, `max_retries=1`), and `__init__.py`.
+  - Wired `app/services/investigation_service.py` through `run_investigation_graph(...)` while keeping the HTTP `AnalyzeResponse.metadata` contract 100% compatible with Express `.strict()` Zod validation (no DB migration required).
+  - Consumes persisted Phase 9A/9B `packet.knowledge` snapshots (no duplicate retrieval pipeline), preserves E-series and K-series citation checks (including inline `K\d{3}` validation), escapes `<`/`>` delimiters inside untrusted runbooks, redacts secrets, and logs sanitized `node_timings` without leaking secrets or prompt text.
+- **E2E Runner Hardening (`scripts/run-e2e.mjs`):**
+  - Invokes `node_modules/@playwright/test/cli.js` directly with `process.execPath` instead of `npx.cmd` + `shell: true` to avoid Windows shell wrapper/orphan hangs.
+  - Added `AbortSignal.timeout(3_000)` to `waitForHttp` probes and bounded `3s` timeout on `pool.end()` / `redis.quit()` cleanup.
+- **Actual Verification Results:**
+  - `npm run lint:ai` → **All checks passed!** (`0`)
+  - `npm run test:ai` → **27/27 passed** (`7.01s`, incl. 6 new mocked graph tests in `tests/test_graph.py`)
+  - Live `qwen3:4b` LangGraph run (`run_investigation_graph`) → `COMPLETED`, `retries: 0`, `durationMs: 40395`, `733/239` tokens, all 7 nodes `OK` (`validate_evidence` `0ms`, `load_knowledge_snapshot` `0ms`, `prepare_context` `3ms`, `analyze_with_llm` `40397ms`, `validate_output` `1ms`, `verify_citations` `11ms`, `finalize_response` `3ms`), hypothesis `"PostgreSQL connection pool exhaustion"` (`MEDIUM`, cites `E002`), empty `recommended_checks` (no fabricated checks/IDs).
+  - `npm run test:investigations` → **4/4 passed** (`21.95s`)
+  - `npm run test:knowledge` → **6/6 passed** (`5.70s`)
+  - `npm run test:web` → parallel run hit jsdom contention (`44/48`); single-worker run (`node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1`) → **10/10 files, 48/48 passed** (`151.02s`).
+  - `npm run typecheck` → **Exit 0** (all 6 workspaces)
+  - `npm run lint` → **Exit 0** (`0` errors, `0` warnings)
+  - `npm run build` → **Exit 0** (all 6 workspaces; `vite build` `31.98s`)
+  - `npm run format:check` → **All matched files use Prettier code style!** (`0`)
+  - `npm run health` (2026-12-23, post-restart) → **PASS (`0`)**: API (`4100`, `44ms`), PostgreSQL (`17ms`), `pgvector v0.8.6` (`6ms`), Redis (`23ms`), AI via API (`154ms`), FastAPI (`8101`, `6ms`, `ollama: model_ready qwen3:4b`), Web (`5174`, `9ms`) all **UP**.
+  - Playwright E2E (`E2E_SKIP_SCREENSHOTS=1`, 2026-12-23): `auth-lifecycle` passed **1/1** (`18.7s`) in the initial combined run (which stalled before reporting test 2 and was canceled); re-running the remaining 4 specs with `--reporter=list` passed **4/4** (`2.1m`: `incidents-lifecycle` `27.6s`, `logs-lifecycle` `13.8s`, `metrics-lifecycle` `14.5s`, `workspace-lifecycle` `1.1m`). All **5/5** E2E specs verified passing.
 
 ---
 

@@ -1,7 +1,7 @@
 # TracePilot AI — Project Handoff Guide
 
-> **Status as of 2026-12-22:** **Phase 9B — Knowledge Base UI & RAG Investigations (Completed & Verified).**
-> All core monitoring, structured logging, application metrics, deterministic incident detection, local LLM incident investigation (`qwen3:4b`), and workspace-isolated RAG knowledge base features are implemented and verified against local infrastructure. No git commits have been created yet on `main`.
+> **Status as of 2026-12-23:** **Phase 10 — LangGraph Agentic Investigation Workflow (Completed & Verified).**
+> Initial local Git checkpoint commit created on `main` (no remote push). All core monitoring, logs, metrics, deterministic incidents, workspace-isolated RAG (`pgvector(384)` + CPU `all-MiniLM-L6-v2` + hybrid RRF search), and the typed 8-node LangGraph workflow (`apps/ai-service/app/graph/`) are implemented and tested.
 
 ---
 
@@ -51,6 +51,7 @@ All completed phases are logged with exact verification outputs in [docs/develop
 | **Phase 8B** | Frontend AI Investigation UI, evidence explorer, categorical confidence, history & historical telemetry links |
 | **Phase 9A** | Knowledge base backend (`pgvector(384)`, CPU MiniLM, 12 runbooks / 120 chunks, hybrid RRF search, 24-query eval) |
 | **Phase 9B** | Knowledge base UI, persisted runbook snapshots (`K` refs), separated `E`/`K` citation validation, real `qwen3:4b` demo & full regression verification |
+| **Phase 10** | Initial local Git commit (`f8dca9a`), `langgraph==1.3.5` typed 8-node `StateGraph` (`app/graph/`), conditional retry & E/K citation verification, sanitized node timings, E2E runner hardening (`test:ai` 27/27, live `qwen3:4b` `40,395 ms`, `test:investigations` 4/4, `test:knowledge` 6/6, `test:web` 48/48 single-worker, **5/5** E2E specs, `npm run health` **PASS**) |
 
 ---
 
@@ -158,12 +159,13 @@ $env:E2E_SKIP_SCREENSHOTS='1'; npm run test:e2e   # 5 Playwright specs (isolated
 
 ## 7. Remaining Features & Known Limitations
 
-- **Agentic AI (not started):** LangGraph stateful workflow, read-only MCP tool server & execution audit trail, and conversational follow-up / AI Assistant page are **not yet implemented** (current engine is single-shot RAG analysis).
+- **Agentic AI (partial):** **LangGraph workflow is now implemented** (`apps/ai-service/app/graph/`). Read-only MCP tool server & execution audit trail, and conversational follow-up / AI Assistant page are **not yet implemented**.
 - **Notifications (not started):** In-app notification center, alert emails, and per-user alert preferences are not implemented yet (Mailpit is wired only for auth emails).
 - **Observability profiles (not started):** `infrastructure/prometheus/` and `infrastructure/otel-collector/` contain only `.gitkeep`.
 - **Knowledge Base limits:** Markdown and UTF-8 text only (no PDF upload yet); exact `pgvector` search (no HNSW index yet); small 24-query demo eval corpus.
-- **Test harness note:** Under heavy parallel load on Windows, `npm run test:web` can occasionally hit jsdom timeouts and the combined `npm run test:e2e` runner stalled once after test #4 (`workspace-lifecycle.spec.ts` passed **1/1** solo in `1.4m`).
-- **Git hygiene:** No initial git commit exists yet on `main`. `.e2e-state.tmp.json` is deleted by `run-e2e.mjs` cleanup, though `.gitignore`'s `*.tmp` rule does not match `*.tmp.json`.
+- **Test harness note:** On Windows, parallel jsdom workers in `npm run test:web` can hit timeouts while loading lazy routes; single-worker execution (`node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1`) passes **48/48**. `scripts/run-e2e.mjs` was hardened to call Playwright CLI directly without `npx.cmd`/`shell: true` and with bounded probe/cleanup timeouts.
+- **Local service note:** All local services (API `4100`, PostgreSQL `5434`, `pgvector v0.8.6`, Redis `6380`, FastAPI `8101` with `qwen3:4b`, Web `5174`) are **UP** and passing `npm run health` (2026-12-23).
+- **Git hygiene:** Initial local commit created on `main` (no remote push). `.gitignore` now ignores `*.tmp.json` and `.e2e-state.tmp.json`.
 
 ---
 

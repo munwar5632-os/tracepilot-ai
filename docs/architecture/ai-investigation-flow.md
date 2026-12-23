@@ -119,3 +119,23 @@ Users can ask follow-up questions in the incident investigation panel:
 ## Phase 9B implemented retrieval path
 
 Phase 9B uses the existing deterministic Phase 9A incident-aware hybrid search inside the investigation worker. The bounded, sanitized K-source snapshot is durable before model inference and reused on retries. Document guidance can support recommended checks, while observed facts and hypotheses require E evidence. Two validated reference sets prevent fabricated citations. Retrieval failure is captured explicitly and analysis continues with incident evidence. LangGraph, conversational follow-up and MCP described above remain future architecture.
+
+
+---
+
+## Phase 10 — Implemented LangGraph Investigation Workflow (`apps/ai-service/app/graph/`)
+
+The FastAPI service (`POST /api/v1/investigations/analyze`) now executes investigations through a bounded, typed **LangGraph `StateGraph`** (`WORKFLOW_VERSION = "lg-v1.0.0"`, `DEFAULT_RECURSION_LIMIT = 14`, `max_retries = 1`) while preserving the existing Express, BullMQ, PostgreSQL, and RAG architecture and `.strict()` HTTP metadata contract.
+
+### State & Nodes
+
+- **State (`app/graph/state.py`):** `InvestigationGraphState` tracks validated `E`-series evidence IDs, persisted `K`-series runbook snapshot metadata, sanitized prompt blocks, provider output/token counts, retry/error state, and sanitized `node_timings` (`node`, `durationMs`, `status`, optional `errorCode`).
+- **Graph (`app/graph/workflow.py`):**
+  1. `validate_evidence` → fails fast with `INVALID_EVIDENCE` (no LLM call) if empty or duplicate IDs.
+  2. `load_knowledge_snapshot` → consumes persisted Phase 9A/9B `packet.knowledge` snapshots (no duplicate retrieval), redacts secrets, escapes `<`/`>` delimiters inside untrusted runbook JSON.
+  3. `prepare_context` → reuses `prepare_bounded_evidence` + `format_evidence_block`, enforces character budget, frames untrusted data inside delimiters.
+  4. `analyze_with_llm` → invokes injected `LLMProvider.generate_structured(...)` (Ollama `qwen3:4b`, semaphore `= 1`, wall-clock timeout). Non-recoverable provider errors (`PROVIDER_UNAVAILABLE`, `PROVIDER_TIMEOUT`, `MODEL_NOT_FOUND`, `PROVIDER_BUSY`) route straight to `END`.
+  5. `validate_output` → parses JSON and validates strict Pydantic `InvestigationResult` schema. Recoverable `INVALID_MODEL_OUTPUT` routes to `prepare_retry` while `retries < max_retries`.
+  6. `verify_citations` → validates zero fabricated/duplicate `E`-series and `K`-series citations (including inline `K\d{3}` references). Recoverable `INVALID_EVIDENCE_REFERENCE` routes to `prepare_retry` while `retries < max_retries`.
+  7. `prepare_retry` → increments `retries`, appends strict allowed-ID feedback, loops back to `analyze_with_llm`.
+  8. `finalize_response` → emits the backward-compatible `AnalyzeResponse` and logs sanitized structured `node_timings`.

@@ -73,7 +73,7 @@ async function waitForHttp(url, timeoutMs = 25_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const r = await fetch(url);
+      const r = await fetch(url, { signal: AbortSignal.timeout(3_000) });
       if (r.ok) return;
     } catch {
       // retry
@@ -85,11 +85,12 @@ async function waitForHttp(url, timeoutMs = 25_000) {
 
 function runPlaywright(env) {
   return new Promise((resolve) => {
-    const child = spawn('npx.cmd', ['playwright', 'test', ...process.argv.slice(2)], {
+    const cli = path.join(repoRoot, 'node_modules', '@playwright', 'test', 'cli.js');
+    const child = spawn(process.execPath, [cli, 'test', ...process.argv.slice(2)], {
       cwd: repoRoot,
       env,
       stdio: 'inherit',
-      shell: true,
+      windowsHide: true,
     });
     child.on('exit', (code) => resolve(code ?? 1));
     child.on('error', () => resolve(1));
@@ -369,7 +370,10 @@ async function main() {
     }
 
     fixture.server.close();
-    await Promise.allSettled([pool.end(), redis.quit()]);
+    await Promise.race([
+      Promise.allSettled([pool.end(), redis.quit()]),
+      new Promise((r) => setTimeout(r, 3_000)),
+    ]);
     process.exit(process.exitCode ?? 0);
   }
 }
