@@ -43,7 +43,7 @@ apps/web/src/
 
 ## Actual Code Excerpt: Safe Markdown Without `dangerouslySetInnerHTML`
 
-AI assistant responses and runbooks are **untrusted text** (susceptible to XSS or prompt injection). Instead of using `dangerouslySetInnerHTML`, [SafeMarkdown.tsx](file:///D:/TracePilot%20AI/apps/web/src/features/assistant/components/SafeMarkdown.tsx#L83-L103) splits fenced code blocks and parses lines strictly into React elements:
+AI assistant responses and runbooks are **untrusted text** (susceptible to XSS or prompt injection). Instead of using `dangerouslySetInnerHTML`, [SafeMarkdown.tsx](../../apps/web/src/features/assistant/components/SafeMarkdown.tsx#L83-L103) splits fenced code blocks and parses lines strictly into React elements:
 
 ```tsx
 export function SafeMarkdown({ content }: SafeMarkdownProps) {
@@ -77,7 +77,7 @@ Every feature API calls `apiRequest()`, which:
 
 ## Dev-Only Routes & Navigation Safety
 
-In [Sidebar.tsx](file:///D:/TracePilot%20AI/apps/web/src/components/layout/Sidebar.tsx#L164-L176), the `UI Preview` link is strictly gated behind `import.meta.env.DEV` so production Vite builds strip it out completely. And in `ProjectDetailPage.tsx`, the service monitoring card links directly to `/services`, `/monitoring`, `/logs`, `/metrics`, and `/incidents`.
+In [Sidebar.tsx](../../apps/web/src/components/layout/Sidebar.tsx#L164-L176), the `UI Preview` link is strictly gated behind `import.meta.env.DEV` so production Vite builds strip it out completely. And in `ProjectDetailPage.tsx`, the service monitoring card links directly to `/services`, `/monitoring`, `/logs`, `/metrics`, and `/incidents`.
 
 ---
 

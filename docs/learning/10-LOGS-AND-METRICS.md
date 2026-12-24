@@ -39,7 +39,7 @@ sequenceDiagram
 
 ## Actual Code Excerpt: Latency Histogram Metrics Reporter
 
-From [examples/demo-service/metrics-reporter.mjs](file:///D:/TracePilot%20AI/examples/demo-service/metrics-reporter.mjs#L19-L28):
+From [examples/demo-service/metrics-reporter.mjs](../../examples/demo-service/metrics-reporter.mjs#L19-L28):
 
 ```js
 export const DEFAULT_LATENCY_BOUNDS_MS = Object.freeze([

@@ -14,7 +14,7 @@ Keeping the policy validator, HTTP prober, and health state machine inside `pack
 
 ## Actual Code Excerpt: SSRF Policy Checks
 
-From [packages/monitoring/src/target-policy.ts](file:///D:/TracePilot%20AI/packages/monitoring/src/target-policy.ts#L40-L60):
+From [packages/monitoring/src/target-policy.ts](../../packages/monitoring/src/target-policy.ts#L40-L60):
 
 ```ts
 /**
@@ -44,7 +44,7 @@ export function isAlwaysBlockedAddress(address: string): boolean {
 
 ## Actual Code Excerpt: Deterministic Health State Machine
 
-From [packages/monitoring/src/health-state.ts](file:///D:/TracePilot%20AI/packages/monitoring/src/health-state.ts#L39-L74):
+From [packages/monitoring/src/health-state.ts](../../packages/monitoring/src/health-state.ts#L39-L74):
 
 ```ts
   if (input.outcome === 'SUCCESS') {

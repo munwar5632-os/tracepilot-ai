@@ -13,7 +13,7 @@ TracePilot AI enforces a **multi-layer test pyramid** where each layer tests rea
 
 ## Actual Code Excerpt: Safe E2E Isolation Guard
 
-From [scripts/run-e2e.mjs](file:///D:/TracePilot%20AI/scripts/run-e2e.mjs#L23-L27):
+From [scripts/run-e2e.mjs](../../scripts/run-e2e.mjs#L23-L27):
 
 ```js
 const testDatabaseUrl = resolveTestDatabaseUrl();

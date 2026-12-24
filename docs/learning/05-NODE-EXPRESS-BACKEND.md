@@ -18,7 +18,7 @@ Instead of dumping SQL queries inside route callbacks, every domain module in `a
 
 ## Actual Code Excerpt: Middleware Ordering in `createApp()`
 
-From [apps/api/src/app.ts](file:///D:/TracePilot%20AI/apps/api/src/app.ts#L39-L76):
+From [apps/api/src/app.ts](../../apps/api/src/app.ts#L39-L76):
 
 ```ts
   app.disable('x-powered-by');

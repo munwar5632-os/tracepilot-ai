@@ -32,7 +32,7 @@ Key table groups:
 
 ## Actual Code Excerpt: Transactional Outbox & Optimistic Concurrency
 
-From [apps/worker/src/monitoring/incident-evaluator.ts](file:///D:/TracePilot%20AI/apps/worker/src/monitoring/incident-evaluator.ts#L804-L815):
+From [apps/worker/src/monitoring/incident-evaluator.ts](../../apps/worker/src/monitoring/incident-evaluator.ts#L804-L815):
 
 ```ts
             const upd = await pool.query<{ id: string }>(
@@ -53,13 +53,13 @@ From [apps/worker/src/monitoring/incident-evaluator.ts](file:///D:/TracePilot%20
 1. **`WHERE id = $1 AND status <> 'RESOLVED' RETURNING id`** prevents duplicate timeline events and duplicate resolution notifications if two worker ticks overlap!
 2. **`version = version + 1`** gives optimistic concurrency control across concurrent updates without holding slow row locks.
 
-And in [knowledge.service.ts](file:///D:/TracePilot%20AI/apps/api/src/modules/knowledge/knowledge.service.ts#L392-L416), stale index recovery runs inside `prisma.$transaction(async (tx) => { ... })` so updating the document status, version status, and immutable audit record all succeed or roll back together.
+And in [knowledge.service.ts](../../apps/api/src/modules/knowledge/knowledge.service.ts#L392-L416), stale index recovery runs inside `prisma.$transaction(async (tx) => { ... })` so updating the document status, version status, and immutable audit record all succeed or roll back together.
 
 ---
 
 ## Connection Pooling for 16 GB RAM
 
-- Express API (`pg.Pool` / Prisma) and Worker (`max: 5`, `connectionTimeoutMillis: 5000`, `statement_timeout: 5000` in [apps/worker/src/index.ts](file:///D:/TracePilot%20AI/apps/worker/src/index.ts#L26-L31)) cap open connections and prevent runaway queries from freezing PostgreSQL.
+- Express API (`pg.Pool` / Prisma) and Worker (`max: 5`, `connectionTimeoutMillis: 5000`, `statement_timeout: 5000` in [apps/worker/src/index.ts](../../apps/worker/src/index.ts#L26-L31)) cap open connections and prevent runaway queries from freezing PostgreSQL.
 
 ---
 

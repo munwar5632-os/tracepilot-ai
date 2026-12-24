@@ -14,7 +14,7 @@ TypeScript types disappear when `tsc` compiles `.ts` to `.js`. Any HTTP request 
 
 ## Actual Code Excerpt: Shared Zod Schema + Inferred Type
 
-From [packages/validation/src/knowledge.ts](file:///D:/TracePilot%20AI/packages/validation/src/knowledge.ts#L37-L50):
+From [packages/validation/src/knowledge.ts](../../packages/validation/src/knowledge.ts#L37-L50):
 
 ```ts
 export const knowledgeSearchInput = z

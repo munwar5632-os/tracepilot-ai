@@ -47,7 +47,7 @@ node examples/demo-service/workload-demo.mjs mixed
 Remove-Item Env:TRACEPILOT_INGEST_KEY, Env:TRACEPILOT_METRICS_KEY
 ```
 
-To embed metrics collection in an external Express app, import `createMetricsReporter` from [examples/demo-service/metrics-reporter.mjs](file:///D:/TracePilot%20AI/examples/demo-service/metrics-reporter.mjs) and register `app.use(reporter.middleware)` with `await reporter.close()` on `SIGINT`/`SIGTERM`.
+To embed metrics collection in an external Express app, import `createMetricsReporter` from [examples/demo-service/metrics-reporter.mjs](../../examples/demo-service/metrics-reporter.mjs) and register `app.use(reporter.middleware)` with `await reporter.close()` on `SIGINT`/`SIGTERM`.
 
 ---
 

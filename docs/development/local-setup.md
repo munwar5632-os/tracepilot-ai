@@ -34,7 +34,7 @@ Docker Compose project name is `tracepilot` (`tracepilot-postgres`, `tracepilot-
 
 ## 2. First-Time Installation
 
-From the repository root (`D:\TracePilot AI`):
+From the repository root:
 
 ```powershell
 # 1. Install JS/TS workspace dependencies

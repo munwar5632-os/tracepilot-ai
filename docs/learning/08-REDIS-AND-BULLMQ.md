@@ -19,7 +19,7 @@ In TracePilot AI, Redis plays **three distinct roles** (all fitting inside a `19
 
 ## Actual Code Excerpt: Bounded Retries & Durable Outbox Sweeper
 
-From [apps/worker/src/index.ts](file:///D:/TracePilot%20AI/apps/worker/src/index.ts#L52-L61):
+From [apps/worker/src/index.ts](../../apps/worker/src/index.ts#L52-L61):
 
 ```ts
   const emailQueue = new Queue<EmailJobPayload>(env.EMAIL_QUEUE_NAME, {
@@ -34,7 +34,7 @@ From [apps/worker/src/index.ts](file:///D:/TracePilot%20AI/apps/worker/src/index
   });
 ```
 
-And the **outbox sweeper** right below in [apps/worker/src/index.ts](file:///D:/TracePilot%20AI/apps/worker/src/index.ts#L121-L150):
+And the **outbox sweeper** right below in [apps/worker/src/index.ts](../../apps/worker/src/index.ts#L121-L150):
 
 ```ts
   // Durable outbox sweeper: recovers any PENDING email deliveries created during a Redis outage.
@@ -68,7 +68,7 @@ And the **outbox sweeper** right below in [apps/worker/src/index.ts](file:///D:/
 
 ## Why `noeviction` Matters for BullMQ
 
-In [docker-compose.yml](file:///D:/TracePilot%20AI/infrastructure/docker/docker-compose.yml#L36), Redis runs with `--maxmemory 128mb --maxmemory-policy noeviction`. If Redis used `allkeys-lru`, it could silently delete queued job metadata under memory pressure!
+In [docker-compose.yml](../../infrastructure/docker/docker-compose.yml#L36), Redis runs with `--maxmemory 128mb --maxmemory-policy noeviction`. If Redis used `allkeys-lru`, it could silently delete queued job metadata under memory pressure!
 
 ---
 

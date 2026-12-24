@@ -35,7 +35,7 @@ sequenceDiagram
 
 ## Actual Code Excerpt: Section-Aware Chunking & Unit Normalization
 
-From [apps/ai-service/app/knowledge/embedding.py](file:///D:/TracePilot%20AI/apps/ai-service/app/knowledge/embedding.py#L18-L25) and [lines 114–129](file:///D:/TracePilot%20AI/apps/ai-service/app/knowledge/embedding.py#L114-L129):
+From [apps/ai-service/app/knowledge/embedding.py](../../apps/ai-service/app/knowledge/embedding.py#L18-L25) and [lines 114–129](../../apps/ai-service/app/knowledge/embedding.py#L114-L129):
 
 ```python
 def validate_vector(vector: list[float]) -> list[float]:

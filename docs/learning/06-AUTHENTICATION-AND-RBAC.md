@@ -43,7 +43,7 @@ sequenceDiagram
 
 ## Actual Code Excerpt: Route-Level RBAC Enforcement
 
-From [apps/api/src/modules/assistant/assistant.routes.ts](file:///D:/TracePilot%20AI/apps/api/src/modules/assistant/assistant.routes.ts#L21-L40):
+From [apps/api/src/modules/assistant/assistant.routes.ts](../../apps/api/src/modules/assistant/assistant.routes.ts#L21-L40):
 
 ```ts
   const envBase = '/:workspaceId/projects/:projectId/environments/:environmentId/assistant';

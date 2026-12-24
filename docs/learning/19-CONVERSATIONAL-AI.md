@@ -39,7 +39,7 @@ flowchart TD
 
 ## Actual Code Excerpt: `ASSISTANT_SYSTEM_PROMPT` & Budget Constants
 
-From [apps/ai-service/app/graph/assistant_workflow.py](file:///D:/TracePilot%20AI/apps/ai-service/app/graph/assistant_workflow.py#L29-L51):
+From [apps/ai-service/app/graph/assistant_workflow.py](../../apps/ai-service/app/graph/assistant_workflow.py#L29-L51):
 
 ```python
 ASSISTANT_WORKFLOW_VERSION = "lg-chat-v1.1.0"

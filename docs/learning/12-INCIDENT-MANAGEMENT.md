@@ -31,7 +31,7 @@ flowchart TD
 
 ## Actual Code Excerpt: Auto-Resolution Notification Fix
 
-In [apps/worker/src/monitoring/incident-evaluator.ts](file:///D:/TracePilot%20AI/apps/worker/src/monitoring/incident-evaluator.ts#L828-L842), we fixed a real defect where automatic resolution updated PostgreSQL and Socket.IO but did not emit `INCIDENT_RESOLVED` notifications:
+In [apps/worker/src/monitoring/incident-evaluator.ts](../../apps/worker/src/monitoring/incident-evaluator.ts#L828-L842), we fixed a real defect where automatic resolution updated PostgreSQL and Socket.IO but did not emit `INCIDENT_RESOLVED` notifications:
 
 ```ts
               await enqueueAutoIncidentNotifications(

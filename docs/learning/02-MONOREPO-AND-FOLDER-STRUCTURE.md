@@ -17,7 +17,7 @@ TracePilot shares exact data types, Zod schemas, SSRF checks, and HTTP probing l
 ## Root Directory Map
 
 ```text
-D:\TracePilot AI\
+<repo-root>/
 ├── apps/
 │   ├── web/              # React 19 + Vite SPA (@tracepilot/web)
 │   ├── api/              # Express API + Socket.IO (@tracepilot/api)
@@ -42,7 +42,7 @@ D:\TracePilot AI\
 
 ## Actual Workspace Configuration (`package.json`)
 
-From [package.json](file:///D:/TracePilot%20AI/package.json#L10-L17):
+From [package.json](../../package.json#L10-L17):
 
 ```json
   "workspaces": [
@@ -87,7 +87,7 @@ If you edit `packages/validation/src/knowledge.ts` and forget to rebuild `@trace
 
 ## Practical Exercises
 
-1. List all 6 npm workspaces from [package.json](file:///D:/TracePilot%20AI/package.json).
+1. List all 6 npm workspaces from [package.json](../../package.json).
 2. Inspect `packages/monitoring/src/index.ts` and name 3 modules exported to both `api` and `worker`.
 3. Trace why `npm run build` builds `shared-types`, `validation`, and `monitoring` before `api`, `worker`, and `web`.
 

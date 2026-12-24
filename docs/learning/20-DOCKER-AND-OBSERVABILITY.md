@@ -26,7 +26,7 @@ TracePilot AI uses **Docker Compose** (`infrastructure/docker/docker-compose.yml
 
 ## Actual Code Excerpt: Prometheus Scrape Config
 
-From [infrastructure/prometheus/prometheus.yml](file:///D:/TracePilot%20AI/infrastructure/prometheus/prometheus.yml#L1-L12):
+From [infrastructure/prometheus/prometheus.yml](../../infrastructure/prometheus/prometheus.yml#L1-L12):
 
 ```yaml
 global:

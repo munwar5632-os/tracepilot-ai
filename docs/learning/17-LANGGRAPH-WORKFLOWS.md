@@ -36,7 +36,7 @@ flowchart TD
 
 ## Actual Code Excerpt: Compiling the Investigation Graph
 
-From [apps/ai-service/app/graph/workflow.py](file:///D:/TracePilot%20AI/apps/ai-service/app/graph/workflow.py#L61-L115):
+From [apps/ai-service/app/graph/workflow.py](../../apps/ai-service/app/graph/workflow.py#L61-L115):
 
 ```python
 def build_investigation_graph(

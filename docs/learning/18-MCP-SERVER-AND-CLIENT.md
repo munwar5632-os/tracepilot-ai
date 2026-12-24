@@ -49,7 +49,7 @@ sequenceDiagram
 
 ## Actual Code Excerpt: Server-Bound Scope & Output Size Cap
 
-From [apps/ai-service/app/mcp/server.py](file:///D:/TracePilot%20AI/apps/ai-service/app/mcp/server.py#L26-L78):
+From [apps/ai-service/app/mcp/server.py](../../apps/ai-service/app/mcp/server.py#L26-L78):
 
 ```python
 READ_ONLY_ANNOTATIONS = ToolAnnotations(

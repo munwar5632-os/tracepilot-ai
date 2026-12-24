@@ -18,7 +18,7 @@ TracePilot AI uses **Hybrid Search**: combining **semantic vector similarity (`p
 
 ## Actual Code Excerpt: Heading-Level Diversity
 
-From [apps/api/src/modules/knowledge/knowledge.service.ts](file:///D:/TracePilot%20AI/apps/api/src/modules/knowledge/knowledge.service.ts#L445-L470):
+From [apps/api/src/modules/knowledge/knowledge.service.ts](../../apps/api/src/modules/knowledge/knowledge.service.ts#L445-L470):
 
 ```ts
       const rawRanked =
@@ -76,7 +76,7 @@ Every retrieved chunk gets a stable short reference (`K-1`, `K-2`, ...). Before 
 ## Practical Exercises
 
 1. Compare `mode: 'semantic'`, `'keyword'`, and `'hybrid'` in the Knowledge Base UI on an exact command like `demo:healthy` vs. a conceptual phrase like `application unavailable`.
-2. Inspect `incidentQuery()` in [apps/api/src/modules/knowledge/knowledge.service.ts](file:///D:/TracePilot%20AI/apps/api/src/modules/knowledge/knowledge.service.ts#L483-L530) to see how incidents build sanitized RAG search queries automatically.
+2. Inspect `incidentQuery()` in [apps/api/src/modules/knowledge/knowledge.service.ts](../../apps/api/src/modules/knowledge/knowledge.service.ts#L483-L530) to see how incidents build sanitized RAG search queries automatically.
 3. Read `apps/api/tests/knowledge/knowledge.integration.test.ts` to verify tenant fencing on vector search.
 
 ---

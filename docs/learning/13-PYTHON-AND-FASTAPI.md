@@ -18,7 +18,7 @@ The richest open-source AI ecosystem—**PyTorch, Sentence Transformers, LangGra
 
 ## Actual Code Excerpt: FastAPI Lifespan & Safe Optional Warmup
 
-From [apps/ai-service/app/main.py](file:///D:/TracePilot%20AI/apps/ai-service/app/main.py#L23-L55):
+From [apps/ai-service/app/main.py](../../apps/ai-service/app/main.py#L23-L55):
 
 ```python
     @asynccontextmanager
@@ -66,7 +66,7 @@ From [apps/ai-service/app/main.py](file:///D:/TracePilot%20AI/apps/ai-service/ap
 
 ## Pydantic v2 Validation & Constant-Time Auth
 
-In [apps/ai-service/app/api/routes/knowledge.py](file:///D:/TracePilot%20AI/apps/ai-service/app/api/routes/knowledge.py#L22-L26):
+In [apps/ai-service/app/api/routes/knowledge.py](../../apps/ai-service/app/api/routes/knowledge.py#L22-L26):
 ```python
 def authorize(token: str | None):
     key = get_settings().ai_internal_api_key.strip()

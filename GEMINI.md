@@ -16,7 +16,7 @@ Do not duplicate or override `AGENTS.md` rules here.
 ## Quick Project Context
 
 - **Project:** TracePilot AI — local-first AI-powered application monitoring, observability, and incident investigation platform.
-- **Root Path:** `D:\TracePilot AI` (do not create nested `tracepilot-ai/` folders).
+- **Root Path:** Use the repository root directly (do not create nested `tracepilot-ai/` folders).
 - **Environment:** Windows 11, PowerShell, WSL2, Docker Desktop, 16 GB RAM, RTX 2050 (4 GB VRAM), Ollama (`qwen3:4b`).
 - **Python Note:** Host `PATH` may resolve to Python 3.14; `apps/ai-service` targets **Python 3.12** managed via `uv`.
 - **Current Phase:** Check [docs/development/progress.md](docs/development/progress.md) before doing any work.

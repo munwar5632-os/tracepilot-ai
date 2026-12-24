@@ -25,7 +25,7 @@ TracePilot AI keeps core monitoring **100% deterministic and operational even wh
 - **AI Incident Investigations (LangGraph):** Typed 8-node `StateGraph` (`lg-v1.1.0`) backed by local Ollama (`qwen3:4b`, `think: false`, semaphore `= 1`), persisted runbook snapshots (`K001–K003`), strict `E`/`K` citation validation, and bounded retries.
 - **Workspace Knowledge Base (RAG):** Markdown/text ingestion, tokenizer-aware chunking, CPU-offloaded `sentence-transformers/all-MiniLM-L6-v2` (384-dim embeddings), `pgvector` cosine + PostgreSQL FTS hybrid RRF search.
 - **Read-Only MCP Server & Client (`mcp==1.30.0`):** Official Python `FastMCP` server + `ClientSession` (plus stdio entrypoint `python -m app.mcp`) exposing 7 strictly read-only tools via an authenticated Express internal gateway with immutable `MCP_TOOL_EXECUTED`/`MCP_TOOL_DENIED` audit entries.
-- **Conversational AI Assistant (`lg-chat-v1.0.0`):** Persistent multi-turn conversations, deterministic intent routing, safe React Markdown rendering (no `dangerouslySetInnerHTML`), fenced code blocks, clickable citations, and collapsible MCP tool summaries.
+- **Conversational AI Assistant (`lg-chat-v1.1.0`):** Persistent multi-turn conversations, deterministic intent routing (including `FOLLOW_UP` skipping MCP telemetry to preserve verbatim history), safe React Markdown rendering (no `dangerouslySetInnerHTML`), fenced code blocks, clickable citations, and collapsible MCP tool summaries.
 - **Notification Center & Alert Preferences:** Persistent in-app notifications, dedupe keys, header bell dropdown, `/notifications` history page, per-user preferences, and email delivery via the existing BullMQ + Nodemailer/Mailpit transactional outbox.
 - **Observability:** Zero-dependency Prometheus `GET /metrics` endpoint with low-cardinality route/status counters and latency histogram, plus optional `--profile observability` Docker Compose services (`prometheus`, `otel-collector`).
 
@@ -35,16 +35,16 @@ TracePilot AI keeps core monitoring **100% deterministic and operational even wh
 
 ```mermaid
 flowchart LR
-  Web["apps/web\nReact 19 + Vite SPA\n:5174"] -->|"REST + Socket.IO"| API["apps/api\nExpress + Prisma\n:4100"]
-  API --> PG[("PostgreSQL 16\n+ pgvector :5434")]
-  API --> Redis[("Redis 7\n+ BullMQ :6380")]
-  Worker["apps/worker\nBullMQ Workers"] --> PG
+  Web["apps/web<br/>React 19 + Vite SPA<br/>:5174"] -->|"REST + Socket.IO"| API["apps/api<br/>Express + Prisma<br/>:4100"]
+  API --> PG[("PostgreSQL 16<br/>+ pgvector :5434")]
+  API --> Redis[("Redis 7<br/>+ BullMQ :6380")]
+  Worker["apps/worker<br/>BullMQ Workers"] --> PG
   Worker --> Redis
-  Worker --> Mailpit["Mailpit SMTP\n:1025 / :8025"]
-  API -->|"Internal Token +\nScope Headers"| AI["apps/ai-service\nFastAPI + LangGraph\n+ FastMCP :8101"]
+  Worker --> Mailpit["Mailpit SMTP<br/>:1025 / :8025"]
+  API -->|"Internal Token +<br/>Scope Headers"| AI["apps/ai-service<br/>FastAPI + LangGraph<br/>+ FastMCP :8100"]
   AI -->|"Read-only MCP"| API
-  AI --> Ollama["Ollama\nqwen3:4b :11434"]
-  AI --> MiniLM["CPU MiniLM\n384-dim"]
+  AI --> Ollama["Ollama<br/>qwen3:4b :11434"]
+  AI --> MiniLM["CPU MiniLM<br/>384-dim"]
 ```
 
 ### AI Investigation, RAG & MCP Flow
@@ -166,7 +166,7 @@ docker compose --env-file .env -f infrastructure/docker/docker-compose.yml --pro
 | --- | --- |
 | Web Frontend | `http://127.0.0.1:5174` |
 | Express API | `http://127.0.0.1:4100` (`/healthz`, `/readyz`, `/metrics`) |
-| FastAPI AI Service | `http://127.0.0.1:8101` (`/healthz`, `/readyz`) |
+| FastAPI AI Service | `http://127.0.0.1:8100` (default in `.env.example`; override with `AI_SERVICE_PORT`, e.g., `8101`) |
 | PostgreSQL (`pgvector`) | `127.0.0.1:5434` (`tracepilot_dev` / `tracepilot_test`) |
 | Redis | `127.0.0.1:6380` |
 | Mailpit (SMTP / UI) | `127.0.0.1:1025` / `http://127.0.0.1:8025` |
@@ -187,9 +187,9 @@ npm run mail:down
 
 - `npm run db:status`: **11 migrations — Database schema is up to date**
 - `npm run typecheck`, `npm run lint` (`0` errors, `0` warnings), `npm run build` (Vite **`10.73s`**), `npm run format:check` (**Pass**)
-- `npm run lint:ai`: **0 errors**; `npm run test:ai`: **37/37 passed**
+- `npm run lint:ai`: **0 errors**; `npm run test:ai`: **38/38 passed**
 - Backend integration suites (real PG/Redis `tracepilot_test`, run sequentially): **13/13 suites passed** (`notifications`, `assistant`, `mcp`, `investigations`, `knowledge`, `incidents`, `metrics`, `logs`, `monitoring`, `realtime`, `workspaces`, `auth`, `rbac`)
-- Frontend unit tests (`--maxWorkers=1`): **12/12 files, 50/50 passed**
+- Frontend unit tests (`--maxWorkers=1`): **13/13 files, 51/51 passed**
 - Playwright E2E (`E2E_SKIP_SCREENSHOTS=1`): **5/5 specs verified passing** (Phase 10 run)
 - Measured API footprint via `GET /metrics`: **`149.8 MB` RSS**, **`52.1 MB` heap used**
 - Cold CPU MiniLM hybrid RAG (`search_knowledge_base`): **`18,663 ms`**, returning real **`K001`** citation; warm semantic search: ~**`41–85 ms`**
@@ -202,8 +202,21 @@ npm run mail:down
 - **Local LLM variability:** Small quantized local models (`qwen3:4b`) occasionally echo short prompts under JSON schema mode; a bounded `ECHOED_QUESTION` retry guard is enabled in `assistant_workflow.py`.
 - **Cold RAG latency:** First CPU MiniLM embedding call takes ~18–20s to load weights; `EMBEDDING_WARMUP_ON_STARTUP=true` can pre-warm it in dev.
 - **Knowledge Base:** Supports Markdown and UTF-8 text only (no PDF ingestion yet); exact `pgvector` scan (no HNSW index yet).
-- **npm production audit (official registry, no forced upgrades):** Reported **9 vulnerabilities (4 moderate, 5 high)** in transitive/pinned packages (`cron-parser`/`bullmq` moderate, `semver` moderate, `uuid` moderate, `effect`/`@prisma/config`/`prisma`/`mysql2` high — PostgreSQL is used, not MySQL — and `zod` high requiring breaking v4 upgrade). Review before any public multi-tenant deployment.
+- **Dependency audits (official registries, no forced upgrades):**
+  - **npm production (`--omit=dev`):** **9 vulnerabilities (4 moderate, 5 high)** in transitive/pinned packages (`cron-parser`/`bullmq` moderate, `semver` moderate, `uuid` moderate, `effect`/`@prisma/config`/`prisma`/`mysql2` high — PostgreSQL is used, not MySQL — and `zod` high requiring breaking v4 upgrade).
+  - **npm full (including dev/test tooling):** **16 vulnerabilities (5 moderate, 9 high, 2 critical)** — additional 7 advisories are dev-only (`tinypool`, `vitest`/`@vitest/mocker`, `parse5`/`jsdom`, `playwright`).
+  - **Python (`pip-audit --no-deps --disable-pip`):** **9 vulnerabilities across 3 transitive packages** (`httpcore2==2.3.0`, `httpx2==2.3.0`, `setuptools==78.1.0`); `0` direct vulnerabilities in `fastapi`, `langgraph`, `mcp`, `pydantic`, `sentence-transformers`, `torch`, `uvicorn`, `pyjwt`, or `cryptography`.
 - **Scope:** Desktop-focused observability platform running locally; not intended as a drop-in hosted enterprise SaaS replacement.
+
+---
+
+## Development Approach
+
+TracePilot AI was developed with extensive AI assistance using Antigravity CLI, including code generation, debugging, testing, and documentation.
+
+The project was built as a practical exploration of backend engineering, application observability, RAG, LangGraph, MCP, and local AI-powered incident investigation.
+
+Development involved iterative requirements refinement, manual functional testing, and validation of application workflows.
 
 ---
 
@@ -218,3 +231,19 @@ No license file is committed yet. For an open-source portfolio project, **MIT** 
 - **API/Web unreachable after reboot:** Start Docker Desktop, run `npm run infra:up`, `npm run mail:up`, and `npm run dev:all`, then verify with `npm run health`.
 - **Playwright parallel contention on Windows:** Run frontend tests single-worker (`node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1`) and E2E specs sequentially if CPU is busy.
 - **Documentation & Portfolio:** See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md), [docs/development/progress.md](docs/development/progress.md), [docs/portfolio/](docs/portfolio/PROJECT_OVERVIEW.md), [docs/learning/](docs/learning/00-LEARNING-ROADMAP.md), and [docs/testing/final-defect-resolution-report.md](docs/testing/final-defect-resolution-report.md).
+
+
+
+## Development Approach
+
+TracePilot AI was developed with extensive AI assistance
+using Antigravity CLI, including code generation,
+debugging, testing, and documentation.
+
+The project was built as a practical exploration of
+backend engineering, application observability, RAG,
+LangGraph, MCP, and local AI-powered incident investigation.
+
+Development involved iterative requirements refinement,
+manual functional testing, and validation of application
+workflows.

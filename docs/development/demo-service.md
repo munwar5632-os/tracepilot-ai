@@ -15,7 +15,7 @@
 
 ## 2. Running the Demo Service
 
-From the repository root (`D:\TracePilot AI`):
+From the repository root:
 
 ```powershell
 # Healthy mode (HTTP 200 JSON)

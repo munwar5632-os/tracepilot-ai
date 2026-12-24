@@ -12,7 +12,7 @@
   - Default embeddings (`sentence-transformers/all-MiniLM-L6-v2`) to **CPU** (`EMBEDDING_DEVICE=cpu`) to avoid evicting the LLM from the 4 GB VRAM budget.
   - Keep Docker Compose core services lightweight; place heavy/optional components behind named Compose profiles (`ai`, `observability`, `mail`, `demo`).
 - **AI Is Optional:** Core monitoring (health checks, logs, metrics, incident detection, notifications, UI) MUST stay fully operational when `apps/ai-service` or `ollama` is unavailable.
-- **Workspace Boundary:** Never modify files outside the repository root (`D:\TracePilot AI`). Never create a nested `tracepilot-ai/` folder inside the root. Preserve existing user files.
+- **Workspace Boundary:** Never modify files outside the repository root. Never create a nested `tracepilot-ai/` folder inside the root. Preserve existing user files.
 - **Git Discipline:** Never automatically push to GitHub or remote repositories. Suggest a clear Conventional Commit message at the end of each phase.
 
 ---
