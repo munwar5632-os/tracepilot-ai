@@ -36,9 +36,15 @@ describe('RBAC permission matrix (deny-by-default)', () => {
     expect(hasPermission('VIEWER', PERMISSIONS.MEMBER_READ)).toBe(true);
     expect(hasPermission('VIEWER', PERMISSIONS.PROJECT_READ)).toBe(true);
     expect(hasPermission('VIEWER', PERMISSIONS.ENVIRONMENT_READ)).toBe(true);
+    expect(hasPermission('VIEWER', PERMISSIONS.KNOWLEDGE_SEARCH)).toBe(true);
+    expect(hasPermission('VIEWER', PERMISSIONS.AUDIT_LOG_READ)).toBe(false);
+    expect(hasPermission('VIEWER', PERMISSIONS.INGESTION_CREDENTIAL_READ)).toBe(false);
 
+    const viewerAllowedNonReadSuffix = new Set<string>([PERMISSIONS.KNOWLEDGE_SEARCH]);
     for (const perm of ALL_PERMISSIONS) {
-      if (!perm.endsWith('_READ') || perm === PERMISSIONS.AUDIT_LOG_READ) {
+      const isDeniedRead =
+        perm === PERMISSIONS.AUDIT_LOG_READ || perm === PERMISSIONS.INGESTION_CREDENTIAL_READ;
+      if ((!perm.endsWith('_READ') && !viewerAllowedNonReadSuffix.has(perm)) || isDeniedRead) {
         expect(hasPermission('VIEWER', perm)).toBe(false);
       }
     }

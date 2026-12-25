@@ -9,10 +9,77 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   node:
-    name: Node.js (Lint, Typecheck, Build, Test)
+    name: Node.js (Format, Lint, Typecheck, Build, Tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: tracepilot_test
+          POSTGRES_USER: tracepilot_ci
+          POSTGRES_PASSWORD: tracepilot_ci_disposable_password
+        ports:
+          # Integration test guards require port 5434 and refuse 5432/5433.
+          - 5434:5432
+        options: >-
+          --health-cmd="pg_isready -U tracepilot_ci -d tracepilot_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      mailpit:
+        image: axllent/mailpit:v1.35.1
+        env:
+          MP_SMTP_BIND_ADDR: 0.0.0.0:1025
+          MP_UI_BIND_ADDR: 0.0.0.0:8025
+          MP_MAX_MESSAGES: '200'
+          MP_SMTP_AUTH_ACCEPT_ANY: 'false'
+          MP_SMTP_AUTH_ALLOW_INSECURE: 'false'
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    env:
+      # Disposable CI-only configuration; never use real credentials here.
+      NODE_ENV: test
+      LOG_LEVEL: silent
+      LOG_PRETTY: 'false'
+      DATABASE_URL: postgresql://tracepilot_ci:tracepilot_ci_disposable_password@127.0.0.1:5434/tracepilot_test?schema=public
+      TEST_DATABASE_URL: postgresql://tracepilot_ci:tracepilot_ci_disposable_password@127.0.0.1:5434/tracepilot_test?schema=public
+      REDIS_URL: redis://127.0.0.1:6380
+      JWT_ACCESS_SECRET: ci-only-disposable-jwt-access-secret-not-for-production-32b
+      AUTH_RATE_LIMIT_KEY_PEPPER: ci-only-disposable-rate-limit-pepper-not-for-prod-32b
+      CORS_ORIGINS: http://localhost:5174,http://127.0.0.1:5174
+      FRONTEND_URL: http://127.0.0.1:5174
+      COOKIE_SECURE: 'false'
+      EMAIL_TRANSPORT: smtp
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '1025'
+      SMTP_SECURE: 'false'
+      MAILPIT_API_URL: http://127.0.0.1:8025
+      AI_SERVICE_ENABLED: 'false'
+      AI_INTERNAL_API_KEY: ci-only-disposable-internal-ai-key-not-for-production
+      MONITORING_ALLOW_LOOPBACK_TARGETS: 'false'
+      MONITORING_APPROVED_TARGETS: ''
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,10 +93,85 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Validate Prisma schema
+        run: npm run db:validate
+
       - name: Generate Prisma Client
-        env:
-          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci_placeholder
         run: npm run db:generate
+
+      - name: Wait for CI services and initialize pgvector
+        run: |
+          node --input-type=module <<'EOF'
+          import pg from 'pg';
+          import { Redis } from 'ioredis';
+
+          const dbUrl = new URL(process.env.TEST_DATABASE_URL || '');
+          const dbName = dbUrl.pathname.replace(/^\//, '');
+          if (
+            !['127.0.0.1', 'localhost'].includes(dbUrl.hostname) ||
+            dbUrl.port !== '5434' ||
+            dbName !== 'tracepilot_test'
+          ) {
+            throw new Error(
+              `Refusing unsafe CI database target: ${dbUrl.hostname}:${dbUrl.port}${dbUrl.pathname}`,
+            );
+          }
+
+          async function retry(label, fn, attempts = 20, delayMs = 1500) {
+            for (let i = 1; i <= attempts; i++) {
+              try {
+                return await fn();
+              } catch (err) {
+                if (i === attempts) {
+                  throw new Error(`${label} failed after ${attempts} attempts: ${err.message}`);
+                }
+                await new Promise((r) => setTimeout(r, delayMs));
+              }
+            }
+          }
+
+          const version = await retry('PostgreSQL + pgvector', async () => {
+            const client = new pg.Client({ connectionString: dbUrl.toString() });
+            await client.connect();
+            try {
+              await client.query('CREATE EXTENSION IF NOT EXISTS vector;');
+              const res = await client.query(
+                "SELECT extversion FROM pg_extension WHERE extname = 'vector'",
+              );
+              if (!res.rows[0]?.extversion) throw new Error('pgvector extension missing');
+              return res.rows[0].extversion;
+            } finally {
+              await client.end();
+            }
+          });
+          console.log(`PostgreSQL ready with pgvector v${version}`);
+
+          await retry('Redis', async () => {
+            const redis = new Redis(process.env.REDIS_URL, {
+              maxRetriesPerRequest: 1,
+              connectTimeout: 3000,
+            });
+            try {
+              const pong = await redis.ping();
+              if (pong !== 'PONG') throw new Error(`Unexpected PING response: ${pong}`);
+            } finally {
+              redis.disconnect();
+            }
+          });
+          console.log('Redis ready (PONG)');
+
+          await retry('Mailpit', async () => {
+            const res = await fetch(`${process.env.MAILPIT_API_URL}/api/v1/info`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          });
+          console.log('Mailpit ready');
+          EOF
+
+      - name: Deploy Prisma migrations to isolated test DB
+        run: npm run db:deploy
+
+      - name: Verify Prisma migration status
+        run: npm run db:status
 
       - name: Check formatting
         run: npm run format:check
@@ -40,15 +182,47 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Build all JS/TS workspaces
+        run: npm run build
+
       - name: Run unit tests
         run: npm test
 
-      - name: Build all JS/TS workspaces
-        run: npm run build
+      - name: Run frontend tests
+        run: node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1
+
+      - name: Run backend integration tests (database, auth & email)
+        run: |
+          npm run test:db
+          npm run test:auth
+          npm run test:email
+
+      - name: Run backend integration tests (workspaces, RBAC & monitoring)
+        run: |
+          npm run test:rbac
+          npm run test:workspaces
+          npm run test:monitoring
+          npm run test:scheduler
+          npm run test:realtime
+
+      - name: Run backend integration tests (logs, metrics & incidents)
+        run: |
+          npm run test:logs
+          npm run test:metrics
+          npm run test:incidents
+
+      - name: Run backend integration tests (AI, knowledge, MCP & notifications)
+        run: |
+          npm run test:investigations
+          npm run test:knowledge
+          npm run test:mcp
+          npm run test:assistant
+          npm run test:notifications
 
   python-ai:
     name: Python 3.12 AI Service (Ruff, Pytest)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/ai-service

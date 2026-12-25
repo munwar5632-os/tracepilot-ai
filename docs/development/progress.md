@@ -41,6 +41,32 @@ This file is the live status tracker updated at the end of every phase.
 | **Phase 15** | Final Release Verification, GitHub Prep & Portfolio Docs | **Completed & Verified** | Official npm registry audit executed (**4 moderate, 5 high** documented accurately; no forced upgrades); added bounded `ECHOED_QUESTION` retry guard in `assistant_workflow.py` (`lint:ai` **0**, `test:ai` **37/37** in `5.19s`); `format:check` **Pass**; `0` tracked `.env`/`node_modules`/`.venv`/`dist`/`.log`/`.tmp.json` files; rewrote GitHub-ready `README.md` with Mermaid diagram & 10 real desktop screenshots; created 6 portfolio docs under `docs/portfolio/`; committed locally as `57d8ea9`. |
 | **Phase 15A** | Final Browser-Based Functional QA & UX Audit | **Completed & Verified** | Live real-Chrome Playwright QA pass across fresh registration, Mailpit email verification, login, reload session persistence, and all major desktop routes at `1366x768` & `1920x1080` (dark & light themes); **0** `pageErrors`, **0** unexpected failed requests, **0** horizontal overflow; 13 screenshots under `docs/screenshots/final-qa/` and full report at `docs/testing/final-functional-qa-report.md`. |
 | **Post-15A** | Defect Resolution, Audits & Knowledge Transfer | **Completed & Verified** | Fixed critical `logs.api.ts` double `JSON.stringify` credential bug (+ regression test), deterministic incident duration (`evidence-builder.ts`) + `PROMPT_VERSION = "v1.2.0"`, `FOLLOW_UP` conversational memory skipping MCP (`lg-chat-v1.1.0`, verified live `qwen3:4b`), heading-diverse hybrid RAG (`45ms`, `4/4` unique headings, `0` no-match hits), `ProjectDetailPage` monitoring summary, `SafeMarkdown` copy/list polish, worker `INCIDENT_RESOLVED` notifications, and latent `main.py` embedding warmup import; completed official `npm audit` (16 advisories) & `pip-audit` (9 transitive advisories); added **23** guides under `docs/learning/` and `docs/testing/final-defect-resolution-report.md`. |
+| **Phase 15D** | GitHub Actions CI Pipeline Repair | **Locally Verified (Pending GitHub Run)** | Excluded all 16 integration suites from `apps/api/vitest.config.ts`, fixed stale `VIEWER` assertion for `KNOWLEDGE_SEARCH` in `authorization.test.ts`, added host/port `5434` DB guards to `incidents`/`logs`/`metrics` tests, added Linux `SIGKILL` fallback in `email-flows.integration.test.ts`, and configured `.github/workflows/ci.yml` with isolated `pgvector/pgvector:pg16` (`5434`), `redis:7-alpine` (`6380`), `axllent/mailpit:v1.35.1` (`1025`/`8025`), disposable CI-only env vars, service/pgvector init, migrations, `format:check`, `lint`, `typecheck`, `build`, unit, web (`--maxWorkers=1`), all 16 backend integration suites, and Python Ruff/Pytest. Docker Desktop was unavailable locally so live container integration suites await an actual GitHub Actions run. |
+
+---
+
+## Phase 15D Verification Log (2026-12-25)
+
+- **Root Causes Confirmed at `0f911bb`:**
+  - `apps/api/vitest.config.ts` only excluded 8 of 16 integration test directories, causing `logs`, `metrics`, `incidents`, `investigations`, `knowledge`, `mcp`, `assistant`, and `notifications` integration tests to run under `npm test` without DB/Redis env vars.
+  - `.github/workflows/ci.yml` had no `services:` containers (`pgvector/pgvector:pg16`, `redis:7-alpine`, `axllent/mailpit:v1.35.1`), only passed a placeholder `DATABASE_URL` to `db:generate`, omitted `TEST_DATABASE_URL`/`REDIS_URL`/`JWT_ACCESS_SECRET`/`SMTP_*`/`MAILPIT_API_URL`, omitted migrations/service readiness, omitted `apps/web` tests, and omitted the 16 backend integration test suites.
+  - Hidden stale unit test discovered once integration suites were excluded: `apps/api/tests/authorization.test.ts` rejected `VIEWER` having read-only `KNOWLEDGE_SEARCH` (intentionally granted since Phase 9A and asserted in `knowledge.integration.test.ts`).
+  - `apps/api/tests/incidents`, `logs`, and `metrics` integration tests lacked explicit local host/port `5434` safety guards.
+  - `apps/api/tests/email/email-flows.integration.test.ts` called Windows-only `taskkill` on worker stop timeout (guarded by `try/catch`); now uses `process.platform === 'win32'` with POSIX `SIGKILL` fallback.
+  - `npm run test:web -- --maxWorkers=1` dropped `--maxWorkers=1` through the nested `npm --workspace` script; CI invokes `node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1` directly.
+- **Verified Locally (no commit/push executed):**
+  - YAML validation of `.github/workflows/ci.yml` → **Valid** (`node` + `python-ai`, services `postgres`, `redis`, `mailpit`)
+  - Extracted service-readiness script `node --check` → **Exit 0**
+  - `npm run db:validate` & `npm run db:generate` (disposable CI `DATABASE_URL`) → **Exit 0** (`Prisma Client 7.10.1`)
+  - `npm run format:check` → **All matched files use Prettier code style!** (`0`)
+  - `npm run lint` → **Exit 0** (`0` errors, `0` warnings)
+  - `npm run lint:ai` → **All checks passed!** (`0`)
+  - `npm run typecheck` → **Exit 0** (all 6 workspaces)
+  - `npm run build` → **Exit 0** (all 6 workspaces; Vite `19.40s`)
+  - `npm test` (disposable CI env) → **16/16 files, 81/81 tests passed** (`validation`: 4/4, `monitoring`: 26/26, `api`: 47/47, `worker`: 4/4)
+  - `node node_modules/vitest/vitest.mjs run --root apps/web --maxWorkers=1` → **13/13 files, 51/51 tests passed** (`151.41s`)
+  - `npm run test:ai` → **38/38 passed** (`56.82s`)
+- **Not Executed Locally (Honest Gap):** Docker Desktop daemon was not running on this workstation, so PostgreSQL+pgvector, Redis, Mailpit, `db:deploy`, `db:status`, and the 16 backend integration test suites were **not** executed against live containers locally and are **not** claimed passing on GitHub Actions until pushed and executed there.
 
 ---
 

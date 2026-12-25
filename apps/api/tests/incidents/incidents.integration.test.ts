@@ -34,6 +34,9 @@ function getTestDbUrl(): string {
   if (!raw) throw new Error('DATABASE_URL missing');
   const u = new URL(raw);
   u.pathname = '/tracepilot_test';
+  if (!['127.0.0.1', 'localhost'].includes(u.hostname) || u.port !== '5434') {
+    throw new Error(`Refusing unsafe test DB target: ${u.hostname}:${u.port}${u.pathname}`);
+  }
   return u.toString();
 }
 

@@ -776,10 +776,14 @@ describe('Phase 2D Email Verification, Password Reset & Outbox Tests (Real PG + 
       await new Promise<void>((resolve) => {
         const timer = setTimeout(() => {
           try {
-            spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {
-              stdio: 'ignore',
-              windowsHide: true,
-            });
+            if (process.platform === 'win32') {
+              spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {
+                stdio: 'ignore',
+                windowsHide: true,
+              });
+            } else {
+              proc.kill('SIGKILL');
+            }
           } catch {
             // ignore
           }
